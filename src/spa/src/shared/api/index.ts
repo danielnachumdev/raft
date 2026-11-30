@@ -1,9 +1,16 @@
 /** Eager public surface for the typed `/api` client. */
 
 export {
+  apiFetch,
   detailFromBody,
   readJsonBody,
 } from "./http.ts";
+export {
+  DASHBOARD_UNAUTHENTICATED,
+  authCodeFromBody,
+  loginPathFromBody,
+  redirectIfDashboardUnauth,
+} from "./sessionRedirect.ts";
 export {
   DASHBOARD_DOCUMENT_TITLE,
   STATUS_POLL_MS,

@@ -1,5 +1,7 @@
 /** Per-request HTTP inspection for Host-routed Apps. */
 
+import { apiFetch } from "./http.ts";
+
 export const HTTP_REQUESTS_POLL_MS = 3000;
 export const DEFAULT_HTTP_REQUESTS_LIMIT = 100;
 
@@ -35,7 +37,7 @@ export async function fetchServiceHttpRequests(
   limit: number = DEFAULT_HTTP_REQUESTS_LIMIT,
 ): Promise<HttpRequestsPayload> {
   const qs = new URLSearchParams({ limit: String(limit) });
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/service/${encodeURIComponent(name)}/http-requests?${qs}`,
   );
   if (res.status === 404) {

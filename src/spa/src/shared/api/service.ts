@@ -4,7 +4,7 @@ import {
   appResourceCache,
   resourceId,
 } from "../cache/index.ts";
-import { detailFromBody, readJsonBody } from "./http.ts";
+import { apiFetch, detailFromBody, readJsonBody } from "./http.ts";
 import type { HostStatus, StatusRow } from "./status.ts";
 
 export type ContainerDetail = {
@@ -63,7 +63,7 @@ function serviceResourceId(name: string) {
 }
 
 async function loadService(name: string): Promise<ServiceDetailPayload> {
-  const res = await fetch(`/api/service/${encodeURIComponent(name)}`);
+  const res = await apiFetch(`/api/service/${encodeURIComponent(name)}`);
   if (res.status === 404) {
     throw new Error("not found");
   }
@@ -83,7 +83,7 @@ export async function postServiceAction(
   name: string,
   action: ServiceAction,
 ): Promise<ServiceActionResult> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/service/${encodeURIComponent(name)}/${action}`,
     { method: "POST" },
   );
@@ -96,7 +96,7 @@ export async function postServiceAction(
 }
 
 export async function postPurge(): Promise<PurgeResult> {
-  const res = await fetch("/api/purge", { method: "POST" });
+  const res = await apiFetch("/api/purge", { method: "POST" });
   const body = await readJsonBody(res);
   if (!res.ok) {
     throw new Error(detailFromBody(body) || `purge failed (${res.status})`);

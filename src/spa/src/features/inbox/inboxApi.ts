@@ -1,6 +1,10 @@
 /** Typed client for serve `/api/inbox/*` (in-app notices, not outbound channels). */
 
-import { detailFromBody, readJsonBody } from "../../shared/api/http.ts";
+import {
+  apiFetch,
+  detailFromBody,
+  readJsonBody,
+} from "../../shared/api/http.ts";
 
 export type InboxItem = {
   id: string;
@@ -32,7 +36,7 @@ async function jsonRequest<T>(
   url: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   const body = await readJsonBody(res);
   if (!res.ok) {
     const detail = detailFromBody(body) || res.statusText || "request failed";

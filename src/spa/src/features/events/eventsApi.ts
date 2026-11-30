@@ -1,6 +1,10 @@
 /** Typed client for serve ``GET /api/events`` (ops timeline). */
 
-import { detailFromBody, readJsonBody } from "../../shared/api/http.ts";
+import {
+  apiFetch,
+  detailFromBody,
+  readJsonBody,
+} from "../../shared/api/http.ts";
 
 export type OpsEventRow = {
   id?: string;
@@ -27,7 +31,7 @@ export type OpsEventsQuery = {
 };
 
 async function jsonRequest<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   const body = await readJsonBody(res);
   if (!res.ok) {
     const detail = detailFromBody(body) || res.statusText || "request failed";

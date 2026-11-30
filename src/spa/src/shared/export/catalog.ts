@@ -4,6 +4,7 @@ import {
   CachedResourceProxy,
   resourceId,
 } from "../cache/index.ts";
+import { apiFetch } from "../api/http.ts";
 import type { ExportCatalog, ExportKind, ExportOption } from "./items";
 
 const EMPTY: ExportCatalog = { logs: [], metrics: [] };
@@ -12,7 +13,7 @@ const catalogId = resourceId("exports", "catalog");
 
 const catalogProxy = new CachedResourceProxy(appResourceCache, catalogId, {
   read: async () => {
-    const res = await fetch("/api/exports");
+    const res = await apiFetch("/api/exports");
     if (!res.ok) {
       throw new Error(`exports ${res.status}`);
     }

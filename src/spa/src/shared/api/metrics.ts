@@ -1,6 +1,6 @@
 /** Resource + HTTP edge metrics types and `/api/metrics*` clients. */
 
-import { detailFromBody, readJsonBody } from "./http.ts";
+import { apiFetch, detailFromBody, readJsonBody } from "./http.ts";
 
 export type MetricsPoint = {
   t: string;
@@ -111,7 +111,7 @@ async function fetchMetricsPath(
   if (opts.services && opts.services.length > 0) {
     params.set("services", opts.services.join(","));
   }
-  const res = await fetch(`${path}?${params.toString()}`);
+  const res = await apiFetch(`${path}?${params.toString()}`);
   const body = await readJsonBody(res);
   if (!res.ok) {
     throw new Error(detailFromBody(body) || `metrics ${res.status}`);

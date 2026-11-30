@@ -1,4 +1,6 @@
-/** Shared JSON error parsing for `/api/*` fetch helpers. */
+/** Shared JSON error parsing + session-aware fetch for `/api/*`. */
+
+import { redirectIfDashboardUnauth } from "./sessionRedirect.ts";
 
 export async function readJsonBody(res: Response): Promise<unknown> {
   try {
@@ -13,4 +15,20 @@ export function detailFromBody(body: unknown): string | null {
   const detail = (body as { detail?: unknown }).detail;
   if (typeof detail === "string" && detail.trim()) return detail.trim();
   return null;
+}
+
+/**
+ * ``fetch`` for dashboard APIs: same-origin cookies + redirect on
+ * ``dashboard_unauthenticated`` (expired session / PWA recovery).
+ */
+export async function apiFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const res = await fetch(input, {
+    credentials: "same-origin",
+    ...init,
+  });
+  await redirectIfDashboardUnauth(res);
+  return res;
 }

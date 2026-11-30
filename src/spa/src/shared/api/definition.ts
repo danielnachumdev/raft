@@ -1,5 +1,7 @@
 /** Applied App manifest YAML for service diagnostics. */
 
+import { apiFetch } from "./http.ts";
+
 export type ServiceDefinitionPayload = {
   service: string;
   app: string | null;
@@ -13,7 +15,7 @@ export type ServiceDefinitionPayload = {
 export async function fetchServiceDefinition(
   name: string,
 ): Promise<ServiceDefinitionPayload> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/service/${encodeURIComponent(name)}/definition`,
   );
   if (res.status === 404) {

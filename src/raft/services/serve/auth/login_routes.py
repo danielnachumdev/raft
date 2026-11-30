@@ -9,6 +9,7 @@ from raft.core.core.config.paths import PackageRootFinder
 from raft.core.core.db.dashboard_sessions import COOKIE_NAME, DashboardSessionStore
 from raft.core.core.rbac import RbacEnforcer
 
+from .auth_errors import DashboardAuthErrors
 from .cookies import DashboardSessionCookies
 from .password_session import PasswordSessionAuth
 
@@ -57,7 +58,7 @@ class DashboardLoginRoutes:
         username = str((payload or {}).get("username") or "admin")
         subject = self._passwords.verify(password, username=username)
         if subject is None:
-            return JSONResponse({"detail": "invalid credentials"}, status_code=401)
+            return DashboardAuthErrors.invalid_credentials()
         if not self._enforcer.admitted(subject):
             return JSONResponse(
                 {"detail": "subject not admitted"},

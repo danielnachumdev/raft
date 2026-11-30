@@ -1,6 +1,10 @@
 /** Typed client for serve ``/api/update`` (check + apply). */
 
-import { detailFromBody, readJsonBody } from "../../shared/api/http";
+import {
+  apiFetch,
+  detailFromBody,
+  readJsonBody,
+} from "../../shared/api/http";
 
 export type UpdateStatus = {
   current: string;
@@ -28,7 +32,7 @@ async function jsonRequest<T>(
   init?: RequestInit,
   label = "request",
 ): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   const body = await readJsonBody(res);
   if (!res.ok) {
     throw new Error(detailFromBody(body) || `${label} ${res.status}`);
