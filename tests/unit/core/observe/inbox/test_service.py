@@ -87,6 +87,31 @@ class TestOperatorInboxService(RaftTestCase):
         )
         self._expect_error(lambda: blocked.dismiss("plain:x"))
 
+    def test_matrix_filters_known_inbox_source(self) -> None:
+        from raft.core.observe.notify.push.matrix_store import DeliveryMatrixStore
+
+        matrix = DeliveryMatrixStore(self.tmp_path)
+        matrix.save({"inbox.alerts-recommendation": {"inbox": False, "push": False}})
+        alert = self._alert_item()
+        src = _StaticSource("alerts-recommendation", [alert])
+        svc = OperatorInboxService(self.tmp_path, sources=[src], matrix=matrix)
+        assert svc.list_public()["items"] == []
+
+    def test_unknown_inbox_source_stays_visible(self) -> None:
+        item = InboxItem(
+            id="plain:x",
+            source="plain",
+            source_item_id="x",
+            title="t",
+            summary="s",
+            severity="info",
+            href="/inbox",
+            dismissible=False,
+        )
+        src = _StaticSource("plain", [item])
+        svc = OperatorInboxService(self.tmp_path, sources=[src])
+        assert len(svc.list_public()["items"]) == 1
+
     def _alert_item(self) -> InboxItem:
         return InboxItem(
             id="alerts-recommendation:any-service-oom",

@@ -61,3 +61,25 @@ class TestServePushApi(RaftTestCase):
         deleted = client.delete(f"/api/notifications/push/subscriptions/{sub_id}")
         assert deleted.status_code == 200
         assert deleted.json()["ok"] is True
+
+    def test_delivery_patch_rejects_bad_matrix(self) -> None:
+        bad = self._client().patch(
+            "/api/notifications/delivery", json={"matrix": []}
+        )
+        assert bad.status_code == 400
+
+    def test_push_upsert_rejects_http(self) -> None:
+        bad = self._client().post(
+            "/api/notifications/push/subscriptions",
+            json={
+                "endpoint": "http://insecure.example.invalid/x",
+                "keys": {"p256dh": "pk", "auth": "ak"},
+            },
+        )
+        assert bad.status_code == 400
+
+    def test_push_delete_missing_is_404(self) -> None:
+        missing = self._client().delete(
+            "/api/notifications/push/subscriptions/missing"
+        )
+        assert missing.status_code == 404
