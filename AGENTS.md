@@ -55,6 +55,7 @@ Overlapping apply/redeploy/render tears tmp names, upstreams, and `generated/`. 
 | `fifo-<kind>/` (ticket FCFS) | `FifoLock` — `update` (`SelfUpdate`); short claim for host-job flights | True arrival-order grant (not plain flock); mint tickets under `seq.lock` |
 | `host-job-<kind>.flight.json` | `HostOneshotFlight` (`redeploy-<name>` oneshot) | Coalesce concurrent detached starts to one in-flight `job_id` |
 | `inbox.lock` | serve writes to `host/inbox/` read-state | Operator inbox read/unread writers do not tear each other |
+| `push.lock` | serve/CLI writes to `host/push/` | Push subscriptions + delivery-matrix writers do not tear each other |
 
 Wait up to `RAFT_LOCK_TIMEOUT_SECONDS` (default **300**). Nesting in-process re-enters. `doctor` / `status` do not take these locks.
 
@@ -104,8 +105,9 @@ Align with the README table; detail for agents:
 | **Ordered firewall rules** (CIDR, port, protocol, service, action) | **Shipped** | Epic [#207](https://github.com/danielnachumdev/raft/issues/207), [#211](https://github.com/danielnachumdev/raft/issues/211); CLI [#258](https://github.com/danielnachumdev/raft/issues/258) (`raft firewall …`). On gate; Save/CLI → compile → reload; import/export; recommendations. |
 | Inspection → add firewall rule | **Shipped** | [#198](https://github.com/danielnachumdev/raft/issues/198); row actions → `#211` model; prepend + reload |
 | GitHub add-service assist | **Shipped (v1)** | Serve + `raft github …` via `GithubAssistService`; known gap [#200](https://github.com/danielnachumdev/raft/issues/200) |
-| Notifications channels | **Shipped** | Strategy catalog + channel CRUD + test-send (serve + `raft notifications …`). |
-| Operator inbox (bell / in-app notices) | **Shipped** | Derived feed from recommendation sources; read-state under `host/inbox/`; SPA `/inbox` + topbar bell with unread badge (`+99` cap). Distinct from outbound notification channels. |
+| Notifications channels | **Shipped** | Strategy catalog + channel CRUD + test-send (serve + `raft notifications …`); strategies include webhook/email/whatsapp/webpush. |
+| Operator inbox (bell / in-app notices) | **Shipped** | Derived feed from recommendation sources + control-plane events; read-state under `host/inbox/`; SPA `/inbox` + topbar bell with unread badge (`+99` cap). Distinct from outbound notification channels. |
+| Web Push delivery matrix | **Shipped** | Surface×channel (`inbox`/`push`) toggles under Settings → Notifications → Delivery; subscriptions in `host/push/`; VAPID in `host/secrets/push/` or `RAFT_VAPID_*`. PWA uses `injectManifest` SW. Phone install needs dashboard `publicHost` + HTTPS. |
 | Healing | **Shipped** | Settings `healing:`; separate from scaling |
 | Secrets baseline (`~/.raft/services/<app>/secrets/env`) | **Shipped** | External materialization epic [#143](https://github.com/danielnachumdev/raft/issues/143) / [#176](https://github.com/danielnachumdev/raft/issues/176) |
 | Past logs when container off | **Shipped** | Retained under `services/<name>/logs/` (edge: `host/logs/services/`); shipper + drain-before-rm. |

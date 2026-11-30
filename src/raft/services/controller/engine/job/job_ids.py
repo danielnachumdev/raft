@@ -12,6 +12,7 @@ class JobIds:
     METRICS = JobType.METRICS.value
     SERVICE_LOGS = JobType.SERVICE_LOGS.value
     ALERTS = JobType.ALERTS.value
+    INBOX_PUSH = JobType.INBOX_PUSH.value
 
     @staticmethod
     def of(job_type: JobType, subject: Optional[str] = None) -> str:

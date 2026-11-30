@@ -12,7 +12,12 @@ from .channel_delivery import ChannelDelivery
 from .config_adapter import NotifyConfigAdapter
 from .dispatcher import NotificationDispatcher
 from .event import NotificationEvent
+from .push.control_inbox_store import ControlInboxStore
+from .push.delivery_service import PushDeliveryService
+from .push.matrix_store import DeliveryMatrixStore
+from .push.surfaces import CHANNEL_INBOX, CHANNEL_PUSH
 from .registry import NotificationRegistry
+from .strategies.webpush import TYPE_ID as WEBPUSH_TYPE
 
 logger = logging.getLogger(__name__)
 
@@ -26,10 +31,13 @@ class Notifier:
         *,
         registry: Optional[NotificationRegistry] = None,
         dispatcher: Optional[NotificationDispatcher] = None,
+        matrix: Optional[DeliveryMatrixStore] = None,
+        push: Optional[PushDeliveryService] = None,
+        control_inbox: Optional[ControlInboxStore] = None,
     ) -> None:
         self._home = home
         self._registry = (
-            registry if registry is not None else NotificationCatalogs.default()
+            registry if registry is not None else NotificationCatalogs.default(home)
         )
         self._dispatcher = (
             dispatcher
@@ -37,6 +45,9 @@ class Notifier:
             else NotificationDispatcher(self._registry)
         )
         self._adapt = NotifyConfigAdapter()
+        self._matrix = matrix or DeliveryMatrixStore(home)
+        self._push = push or PushDeliveryService(home, matrix=self._matrix)
+        self._control_inbox = control_inbox or ControlInboxStore(home)
 
     @property
     def registry(self) -> NotificationRegistry:
@@ -60,6 +71,7 @@ class Notifier:
         channel_ids: Optional[Sequence[str]] = None,
     ) -> List[ChannelDelivery]:
         """Like notify, but returns per-channel results and may raise."""
+        self._matrix_side_effects(event)
         config = NotificationsGitops(self._home).load().config
         if not config.enabled:
             return []
@@ -70,6 +82,18 @@ class Notifier:
             return []
         return self._dispatcher.dispatch(event, channels)
 
+    def _matrix_side_effects(self, event: NotificationEvent) -> None:
+        if self._matrix.allows(event.kind, CHANNEL_INBOX):
+            try:
+                self._control_inbox.append(event)
+            except Exception:  # noqa: BLE001
+                logger.exception("control inbox append failed kind=%s", event.kind)
+        if self._matrix.allows(event.kind, CHANNEL_PUSH):
+            try:
+                self._push.deliver_event(event, href="/inbox")
+            except Exception:  # noqa: BLE001
+                logger.exception("web push fan-out failed kind=%s", event.kind)
+
     def _deliverable(
         self,
         channels: Sequence[ChannelDescriptor],
@@ -77,7 +101,11 @@ class Notifier:
         channel_ids: Optional[Sequence[str]] = None,
     ) -> List[ChannelDescriptor]:
         known = {item["type_id"] for item in self._registry.catalog()}
-        enabled = [c for c in channels if c.enabled and c.type_id in known]
+        enabled = [
+            c
+            for c in channels
+            if c.enabled and c.type_id in known and c.type_id != WEBPUSH_TYPE
+        ]
         if not channel_ids:
             return enabled
         return self._filter_ids(enabled, channel_ids)

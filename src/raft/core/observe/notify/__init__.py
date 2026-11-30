@@ -13,7 +13,12 @@ from .registry import NotificationRegistry
 from .settings_redactor import SettingsRedactor
 from .settings_write import NotificationsSettingsWriter
 from .severity import NotificationSeverity
-from .strategies import EmailStrategy, WebhookStrategy, WhatsAppStrategy
+from .strategies import (
+    EmailStrategy,
+    WebhookStrategy,
+    WebPushStrategy,
+    WhatsAppStrategy,
+)
 from .strategy import NotificationStrategy
 from .tester import KIND_NOTIFICATIONS_TEST, NotificationsTester
 
@@ -35,6 +40,7 @@ __all__ = [
     "NotificationsTester",
     "Notifier",
     "SettingsRedactor",
+    "WebPushStrategy",
     "WebhookStrategy",
     "WhatsAppStrategy",
 ]

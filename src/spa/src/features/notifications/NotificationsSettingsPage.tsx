@@ -11,6 +11,7 @@ import {
 } from "../../shared/gitops";
 import { ChannelFormModal, type ChannelFormSubmit } from "./ChannelFormModal";
 import { ChannelList } from "./ChannelList";
+import { DeliveryMatrixSection } from "./DeliveryMatrixSection";
 import {
   createNotificationChannel,
   deleteNotificationChannel,
@@ -126,6 +127,7 @@ export function NotificationsSettingsPage() {
             doc="notifications.yaml"
             id="notifications-temp-override"
           />
+          <DeliveryMatrixSection />
           {catalogEmpty ? (
             <section
               className="callout callout-warn notifications-empty-catalog"

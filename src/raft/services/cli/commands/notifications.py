@@ -32,7 +32,7 @@ class NotificationsCLI:
         tester: Optional[NotificationsTester] = None,
     ) -> None:
         self._stack = stack
-        self._registry = registry or NotificationCatalogs.default()
+        self._registry = registry or NotificationCatalogs.default(stack.root)
         self._writer = writer or NotificationsSettingsWriter(
             stack.root, registry=self._registry
         )

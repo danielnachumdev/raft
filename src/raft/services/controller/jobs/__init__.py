@@ -4,6 +4,7 @@ from .acme import ACME_INTERVAL_SECONDS, ACME_TIMEOUT_SECONDS, AcmeJobSync
 from .alerts import AlertsJob
 from .controller_job import ControllerJob
 from .heal import HealJob, Healer
+from .inbox_push import InboxPushJob
 from .metrics import (
     HTTP_METRICS_FILENAME,
     METRICS_DIR,
@@ -25,6 +26,7 @@ __all__ = [
     "HealJob",
     "Healer",
     "HttpMetricsRecorder",
+    "InboxPushJob",
     "METRICS_DIR",
     "METRICS_FILENAME",
     "MetricsJob",

@@ -1,0 +1,40 @@
+.delivery-matrix {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.delivery-matrix__head h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.delivery-matrix__device {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.delivery-matrix__table-wrap h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.delivery-matrix__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.delivery-matrix__table th,
+.delivery-matrix__table td {
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+  padding: 0.45rem 0.6rem;
+  text-align: start;
+}
+
+.delivery-matrix__table td {
+  text-align: center;
+  width: 5rem;
+}

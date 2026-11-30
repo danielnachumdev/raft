@@ -11,6 +11,7 @@ from ..jobs import (
     AlertsJob,
     ControllerJob,
     HealJob,
+    InboxPushJob,
     MetricsJob,
     ScaleJob,
     Scaler,
@@ -55,6 +56,7 @@ class ControllerLoop:
             MetricsJob(self._home, self._config.metrics),
             ServiceLogsJob(self._home, self._config.service_logs, self._docker),
             AlertsJob(self._home, self._config.alerts),
+            InboxPushJob(self._home),
             ScaleJob(self._scaler),
             AcmeJobSync(self._home, self._docker, orch),
         ]

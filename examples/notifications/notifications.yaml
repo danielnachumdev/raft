@@ -1,6 +1,9 @@
 # Notification destinations sample → host/notifications.yaml
 # Apply via Settings → Notifications, or raft notifications create/update.
-# Framework: observe/notify (webhook, email, whatsapp). Secrets redacted in serve.
+# Framework: observe/notify (webhook, email, whatsapp, webpush).
+# Web Push device subscriptions live under host/push/ (not GitOps); toggle
+# surface×channel delivery in the SPA Notifications → Delivery matrix.
+# Secrets redacted in serve.
 #
 enabled: true
 channels:
@@ -16,3 +19,7 @@ channels:
       to: ops@example.com
       from: raft@example.com
       smtpHost: smtp.example.com
+  - id: pwa-push
+    enabled: true
+    type: webpush
+    settings: {}

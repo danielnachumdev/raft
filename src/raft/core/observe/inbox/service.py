@@ -9,6 +9,8 @@ from raft.core.observe.inbox.item import InboxItem, parse_inbox_item_id
 from raft.core.observe.inbox.read_store import InboxReadStore
 from raft.core.observe.inbox.sources.base import InboxSource
 from raft.core.observe.inbox.sources.registry import InboxSourceRegistry
+from raft.core.observe.notify.push.matrix_store import DeliveryMatrixStore
+from raft.core.observe.notify.push.surfaces import CHANNEL_INBOX, DeliverySurfaces
 from raft.core.platform.locking import InboxLock
 
 
@@ -21,10 +23,12 @@ class OperatorInboxService:
         *,
         sources: Optional[Sequence[InboxSource]] = None,
         read_store: Optional[InboxReadStore] = None,
+        matrix: Optional[DeliveryMatrixStore] = None,
     ) -> None:
         self._home = home
         self._sources = list(sources or InboxSourceRegistry.default(home))
         self._read = read_store or InboxReadStore(home)
+        self._matrix = matrix or DeliveryMatrixStore(home)
         self._by_source = {source.source_id: source for source in self._sources}
 
     def list_public(self) -> Dict[str, Any]:
@@ -84,8 +88,18 @@ class OperatorInboxService:
     def _raw_items(self) -> List[InboxItem]:
         items: List[InboxItem] = []
         for source in self._sources:
+            if not self._source_allowed(source.source_id):
+                continue
             items.extend(source.list_items())
         return items
+
+    def _source_allowed(self, source_id: str) -> bool:
+        if source_id == "control-plane":
+            return True
+        surface = DeliverySurfaces.inbox_source_surface(source_id)
+        if surface not in DeliverySurfaces.ids():
+            return True
+        return self._matrix.allows(surface, CHANNEL_INBOX)
 
     def _prune_locked(self, *, live_ids: Optional[set] = None) -> None:
         ids = live_ids if live_ids is not None else {item.id for item in self._raw_items()}
