@@ -26,14 +26,20 @@ class TestDashboardAuthMiddleware(RaftTestCase):
             return {"ok": True}
 
         client = TestClient(app)
-        assert client.get("/api/status").status_code == 401
+        denied = client.get("/api/status")
+        assert denied.status_code == 401
+        body = denied.json()
+        assert body["code"] == "dashboard_unauthenticated"
+        assert body["login"] == {"path": "/login"}
 
     def test_password_mode_redirects_spa_to_login(self) -> None:
         client = self._password_client_with_shell()
         redir = client.get("/")
         assert redir.status_code == 302
         assert redir.headers["location"] == "/login"
-        assert client.get("/api/status").status_code == 401
+        denied = client.get("/api/status")
+        assert denied.status_code == 401
+        assert denied.json()["code"] == "dashboard_unauthenticated"
 
     def _password_client_with_shell(self) -> TestClient:
         store = DashboardSessionStore(self.tmp_path)
@@ -69,6 +75,15 @@ class TestDashboardAuthMiddleware(RaftTestCase):
         )
 
     def _assert_identity_mode(self, auth: DashboardAuthConfig) -> None:
+        client = self._identity_client(auth)
+        denied = client.get("/api/status")
+        assert denied.status_code == 401
+        self._assert_unauth_login(denied.json(), auth)
+        ok = client.get("/api/status", headers={"X-Raft-Identity": "ops@example.com"})
+        assert ok.status_code == 200
+        assert client.cookies.get("raft_dash_session")
+
+    def _identity_client(self, auth: DashboardAuthConfig) -> TestClient:
         store = DashboardSessionStore(self.tmp_path)
         app = FastAPI()
         app.add_middleware(
@@ -82,8 +97,12 @@ class TestDashboardAuthMiddleware(RaftTestCase):
         def status():
             return {"ok": True}
 
-        client = TestClient(app)
-        assert client.get("/api/status").status_code == 401
-        ok = client.get("/api/status", headers={"X-Raft-Identity": "ops@example.com"})
-        assert ok.status_code == 200
-        assert client.cookies.get("raft_dash_session")
+        return TestClient(app)
+
+    @staticmethod
+    def _assert_unauth_login(body: dict, auth: DashboardAuthConfig) -> None:
+        assert body["code"] == "dashboard_unauthenticated"
+        if auth.mode == "oauth":
+            assert body["login"] == {"path": "/oauth2/start?rd=/"}
+        else:
+            assert body["login"]["path"] == (auth.sign_in_url or "/")

@@ -1,4 +1,8 @@
-import { detailFromBody, readJsonBody } from "../../../shared/api/http.ts";
+import {
+  apiFetch,
+  detailFromBody,
+  readJsonBody,
+} from "../../../shared/api/http.ts";
 import {
   appResourceCache,
   CachedResourceProxy,
@@ -16,7 +20,7 @@ const sessionProxy = new CachedResourceProxy(
   resourceId("github", "session"),
   {
     read: async () => {
-      const res = await fetch("/api/github/session");
+      const res = await apiFetch("/api/github/session");
       const body = await readJsonBody(res);
       if (!res.ok) {
         throw new Error(detailFromBody(body) || `session ${res.status}`);
@@ -31,7 +35,7 @@ const configProxy = new CachedResourceProxy(
   resourceId("github", "config"),
   {
     read: async () => {
-      const res = await fetch("/api/github/config");
+      const res = await apiFetch("/api/github/config");
       const body = await readJsonBody(res);
       if (!res.ok) {
         throw new Error(detailFromBody(body) || `config ${res.status}`);
@@ -46,7 +50,7 @@ const reposProxy = new CachedResourceProxy(
   resourceId("github", "repos"),
   {
     read: async () => {
-      const res = await fetch("/api/github/repos");
+      const res = await apiFetch("/api/github/repos");
       const body = await readJsonBody(res);
       if (!res.ok) {
         throw new Error(detailFromBody(body) || `repos ${res.status}`);
@@ -68,7 +72,7 @@ export async function fetchGithubSession(
 
 export async function logoutGithub(): Promise<GithubSession> {
   const next = await sessionProxy.write(async () => {
-    const res = await fetch("/api/github/logout", { method: "POST" });
+    const res = await apiFetch("/api/github/logout", { method: "POST" });
     const body = await readJsonBody(res);
     if (!res.ok) {
       throw new Error(detailFromBody(body) || `logout ${res.status}`);
@@ -84,7 +88,7 @@ export async function deleteGithubAccount(
   accountId: string,
 ): Promise<GithubSession> {
   const next = await sessionProxy.write(async () => {
-    const res = await fetch(
+    const res = await apiFetch(
       `/api/github/accounts/${encodeURIComponent(accountId)}`,
       { method: "DELETE" },
     );
@@ -102,7 +106,7 @@ export async function selectGithubAccount(
   accountId: string,
 ): Promise<GithubSession> {
   const next = await sessionProxy.write(async () => {
-    const res = await fetch("/api/github/accounts/select", {
+    const res = await apiFetch("/api/github/accounts/select", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ account_id: accountId }),
@@ -126,7 +130,7 @@ export async function saveGithubConfig(input: {
   clientSecret: string;
 }): Promise<GithubOauthConfig> {
   return configProxy.write(async () => {
-    const res = await fetch("/api/github/config", {
+    const res = await apiFetch("/api/github/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -157,7 +161,7 @@ export async function startGithubDeploy(
   ref: string,
   manifestPath = ".raft/app.yaml",
 ): Promise<DeployJob> {
-  const res = await fetch("/api/github/deploy", {
+  const res = await apiFetch("/api/github/deploy", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -174,7 +178,7 @@ export async function startGithubDeploy(
 }
 
 export async function fetchDeployJob(id: string): Promise<DeployJob> {
-  const res = await fetch(`/api/github/deploy/${encodeURIComponent(id)}`);
+  const res = await apiFetch(`/api/github/deploy/${encodeURIComponent(id)}`);
   const body = await readJsonBody(res);
   if (!res.ok) {
     throw new Error(detailFromBody(body) || `deploy status ${res.status}`);

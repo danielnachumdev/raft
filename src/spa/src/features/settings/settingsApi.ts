@@ -1,5 +1,7 @@
 /** Typed client for serve ``/api/settings`` (full operator document). */
 
+import { apiFetch } from "../../shared/api/http.ts";
+
 export const SECRET_MASK = "***" as const;
 
 export type SettingsNote = {
@@ -139,7 +141,7 @@ async function jsonRequest<T>(
   init?: RequestInit,
   label = "request",
 ): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   const body = await readJson(res);
   if (!res.ok) {
     throw new Error(detailOf(body) || `${label} ${res.status}`);

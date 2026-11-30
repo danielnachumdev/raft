@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { apiFetch } from "../../shared/api/http.ts";
 import { allows } from "./permissions";
 
 export type RbacSnapshot = {
@@ -31,7 +32,7 @@ export function RbacProvider(props: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/dashboard/session")
+    apiFetch("/api/dashboard/session")
       .then(async (res) => {
         if (!res.ok) return null;
         const body = await res.json();

@@ -40,7 +40,9 @@ class TestDashboardRbacMiddleware(RaftTestCase):
 
     def test_admission_deny_and_allow_with_header(self) -> None:
         client = self._authed_client(write_rbac=True, cfg=_EXT)
-        assert client.get("/api/firewall").status_code == 401
+        denied = client.get("/api/firewall")
+        assert denied.status_code == 401
+        assert denied.json()["code"] == "dashboard_unauthenticated"
         ok = client.get(
             "/api/firewall", headers={"X-Raft-Identity": "ops@example.com"}
         )

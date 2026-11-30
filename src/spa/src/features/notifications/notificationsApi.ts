@@ -1,5 +1,6 @@
 /** Typed client for serve `/api/notifications/*` (channel CRUD + strategy catalog). */
 
+import { apiFetch } from "../../shared/api/http.ts";
 import {
   appResourceCache,
   CachedResourceProxy,
@@ -97,7 +98,7 @@ async function jsonRequest<T>(
   init?: RequestInit,
   label = "request",
 ): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   const body = await readJson(res);
   if (!res.ok) {
     throw new Error(detailOf(body) || `${label} ${res.status}`);

@@ -1,5 +1,7 @@
 /** Status snapshot types + `/api/status` client. */
 
+import { apiFetch } from "./http.ts";
+
 export type StatusRow = {
   service: string;
   name: string;
@@ -92,7 +94,7 @@ export function serviceLogsPath(service: string): string {
 }
 
 export async function fetchStatus(): Promise<StatusPayload> {
-  const res = await fetch("/api/status");
+  const res = await apiFetch("/api/status");
   if (!res.ok) {
     throw new Error(`status ${res.status}`);
   }

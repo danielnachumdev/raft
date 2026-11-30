@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { detailFromBody, readJsonBody } from "../shared/api";
+import { apiFetch, detailFromBody, readJsonBody } from "../shared/api";
 
 export type LogoutHint = {
   kind: string;
@@ -20,9 +20,7 @@ export function useDashboardSession(): LogoutHint | null {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/dashboard/session", {
-          credentials: "same-origin",
-        });
+        const res = await apiFetch("/api/dashboard/session");
         if (!res.ok) return;
         const body = (await readJsonBody(res)) as SessionPayload;
         if (cancelled) return;
@@ -50,9 +48,8 @@ export async function runLogout(hint: LogoutHint): Promise<void> {
   if (hint.kind === "post") {
     let next = hint.next || "/login";
     try {
-      const res = await fetch(hint.path, {
+      const res = await apiFetch(hint.path, {
         method: "POST",
-        credentials: "same-origin",
       });
       const body = (await readJsonBody(res)) as { next?: string; detail?: string };
       if (!res.ok) {

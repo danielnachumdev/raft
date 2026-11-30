@@ -12,6 +12,7 @@ from raft.core.core.db.dashboard_sessions import COOKIE_NAME, DashboardSessionSt
 from raft.core.core.rbac import RbacEnforcer, RbacIdentity
 from raft.core.core.rbac.identity import NONE_BOOTSTRAP_SUBJECT
 
+from .auth_errors import DashboardAuthErrors
 from .cookies import DashboardSessionCookies
 
 _PUBLIC_PATHS = frozenset(
@@ -114,7 +115,8 @@ class DashboardAuthMiddleware:
     def _bootstrap_identity(self, request: Request) -> Optional[ASGIApp]:
         subject = self._identity.from_headers(request.headers)
         if not subject:
-            return self._json(401, f"missing identity header {self._cfg.auth.identity_header}")
+            detail = f"missing identity header {self._cfg.auth.identity_header}"
+            return self._unauthenticated_api(detail=detail)
         if not self._enforcer.admitted(subject):
             return self._json(403, "subject not admitted")
         minted = self._store.create(subject, auth_mode=self._cfg.auth.mode)
@@ -126,7 +128,18 @@ class DashboardAuthMiddleware:
         path = request.url.path
         if request.method == "GET" and not path.startswith("/api/"):
             return self._redirect("/login")
-        return self._json(401, "authentication required")
+        return self._unauthenticated_api()
+
+    def _unauthenticated_api(self, *, detail: str = "authentication required") -> ASGIApp:
+        body = DashboardAuthErrors.unauthenticated_body(
+            self._cfg.auth, detail=detail
+        )
+
+        async def _app(scope: Scope, receive: Receive, send: Send) -> None:
+            response: Response = JSONResponse(body, status_code=401)
+            await response(scope, receive, send)
+
+        return _app
 
     @staticmethod
     def _redirect(location: str) -> ASGIApp:

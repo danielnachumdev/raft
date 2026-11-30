@@ -1,6 +1,6 @@
 /** Service log snapshot + SSE follow helpers. */
 
-import { detailFromBody, readJsonBody } from "./http.ts";
+import { apiFetch, detailFromBody, readJsonBody } from "./http.ts";
 
 export type ServiceLogsPayload = {
   service: string;
@@ -25,7 +25,7 @@ export async function fetchServiceLogs(
 ): Promise<ServiceLogsPayload> {
   const params = new URLSearchParams();
   params.set("tail", String(tail));
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/service/${encodeURIComponent(name)}/logs?${params.toString()}`,
   );
   const body = await readJsonBody(res);
@@ -41,7 +41,7 @@ export async function openServiceLogsFollow(
   tail: number,
   signal: AbortSignal,
 ): Promise<AsyncGenerator<string, void, void>> {
-  const res = await fetch(serviceLogsFollowUrl(name, tail), { signal });
+  const res = await apiFetch(serviceLogsFollowUrl(name, tail), { signal });
   if (!res.ok) {
     const body = await readJsonBody(res);
     throw new Error(detailFromBody(body) || `logs follow failed (${res.status})`);

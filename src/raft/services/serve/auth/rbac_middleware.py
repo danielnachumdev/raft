@@ -11,6 +11,8 @@ from raft.core.core.config.settings.dashboard_config import DashboardConfig
 from raft.core.core.rbac import RbacEnforcer
 from raft.core.core.rbac.identity import NONE_BOOTSTRAP_SUBJECT
 
+from .auth_errors import DashboardAuthErrors
+
 
 class DashboardRbacMiddleware:
     """Ensure ``request.state.rbac_subject`` for ``/api/*`` (permission via Depends)."""
@@ -51,10 +53,19 @@ class DashboardRbacMiddleware:
             if self._cfg.auth.mode == "none":
                 request.state.rbac_subject = NONE_BOOTSTRAP_SUBJECT
                 return None
-            return self._json(401, "authentication required")
+            return self._unauthenticated_api()
         if not self._enforcer.admitted(subject):
             return self._json(403, "subject not admitted")
         return None
+
+    def _unauthenticated_api(self) -> ASGIApp:
+        body = DashboardAuthErrors.unauthenticated_body(self._cfg.auth)
+
+        async def _send(scope: Scope, receive: Receive, send: Send) -> None:
+            response: Response = JSONResponse(body, status_code=401)
+            await response(scope, receive, send)
+
+        return _send
 
     @staticmethod
     def _json(status: int, detail: str) -> ASGIApp:
