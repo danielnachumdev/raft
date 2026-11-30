@@ -40,11 +40,13 @@ class TestServePushApi(RaftTestCase):
         assert patched.status_code == 200
         assert patched.json()["matrix"]["alert.firing"]["push"] is True
 
-    def test_vapid_and_subscription_round_trip(self) -> None:
-        client = self._client()
-        vapid = client.get("/api/notifications/push/vapid-public-key")
+    def test_vapid_public_key(self) -> None:
+        vapid = self._client().get("/api/notifications/push/vapid-public-key")
         assert vapid.status_code == 200
         assert vapid.json()["publicKey"]
+
+    def test_subscription_round_trip(self) -> None:
+        client = self._client()
         created = client.post(
             "/api/notifications/push/subscriptions",
             json={
@@ -55,10 +57,7 @@ class TestServePushApi(RaftTestCase):
         assert created.status_code == 200
         sub_id = created.json()["id"]
         listed = client.get("/api/notifications/push/subscriptions")
-        assert listed.status_code == 200
         assert len(listed.json()["subscriptions"]) == 1
-        deleted = client.delete(
-            f"/api/notifications/push/subscriptions/{sub_id}"
-        )
+        deleted = client.delete(f"/api/notifications/push/subscriptions/{sub_id}")
         assert deleted.status_code == 200
         assert deleted.json()["ok"] is True

@@ -20,49 +20,40 @@ class FakeGateway:
         return 201
 
 
+def _alert_event(title: str = "t") -> NotificationEvent:
+    return NotificationEvent(
+        kind="alert.firing",
+        severity=NotificationSeverity.ERROR,
+        title=title,
+        body="body",
+    )
+
+
+def _seed_sub(home) -> None:
+    PushSubscriptionStore(home).upsert(
+        endpoint="https://push.example.invalid/1",
+        p256dh="pk",
+        auth="ak",
+    )
+
+
 class TestPushDeliveryAndNotifier(RaftTestCase):
     def test_deliver_event_skips_when_push_disabled(self) -> None:
         gateway = FakeGateway()
-        delivery = PushDeliveryService(
-            self.tmp_path,
-            gateway=gateway,  # type: ignore[arg-type]
+        _seed_sub(self.tmp_path)
+        PushDeliveryService(self.tmp_path, gateway=gateway).deliver_event(  # type: ignore[arg-type]
+            _alert_event()
         )
-        PushSubscriptionStore(self.tmp_path).upsert(
-            endpoint="https://push.example.invalid/1",
-            p256dh="pk",
-            auth="ak",
-        )
-        event = NotificationEvent(
-            kind="alert.firing",
-            severity=NotificationSeverity.ERROR,
-            title="t",
-            body="b",
-        )
-        delivery.deliver_event(event)
         assert gateway.posts == []
 
     def test_deliver_event_sends_when_enabled(self) -> None:
         gateway = FakeGateway()
         matrix = DeliveryMatrixStore(self.tmp_path)
         matrix.save({"alert.firing": {"inbox": True, "push": True}})
-        PushSubscriptionStore(self.tmp_path).upsert(
-            endpoint="https://push.example.invalid/1",
-            p256dh="pk",
-            auth="ak",
-        )
-        delivery = PushDeliveryService(
-            self.tmp_path,
-            matrix=matrix,
-            gateway=gateway,  # type: ignore[arg-type]
-        )
-        delivery.deliver_event(
-            NotificationEvent(
-                kind="alert.firing",
-                severity=NotificationSeverity.ERROR,
-                title="fire",
-                body="body",
-            )
-        )
+        _seed_sub(self.tmp_path)
+        PushDeliveryService(
+            self.tmp_path, matrix=matrix, gateway=gateway  # type: ignore[arg-type]
+        ).deliver_event(_alert_event("fire"))
         assert len(gateway.posts) == 1
         assert "fire" in gateway.posts[0]["payload"]
 
@@ -70,13 +61,12 @@ class TestPushDeliveryAndNotifier(RaftTestCase):
         matrix = DeliveryMatrixStore(self.tmp_path)
         matrix.save({"heal.escalate": {"inbox": True, "push": False}})
         inbox = ControlInboxStore(self.tmp_path)
-        notifier = Notifier(
-            self.tmp_path,
-            matrix=matrix,
-            control_inbox=inbox,
-            push=PushDeliveryService(self.tmp_path, matrix=matrix, gateway=FakeGateway()),  # type: ignore[arg-type]
+        push = PushDeliveryService(
+            self.tmp_path, matrix=matrix, gateway=FakeGateway()  # type: ignore[arg-type]
         )
-        notifier.notify(ControlPlaneEvents.heal_escalate("demo", compose_id="x", restarts=3))
+        Notifier(
+            self.tmp_path, matrix=matrix, control_inbox=inbox, push=push
+        ).notify(ControlPlaneEvents.heal_escalate("demo", compose_id="x", restarts=3))
         rows = inbox.list_rows()
         assert len(rows) == 1
         assert rows[0]["kind"] == "heal.escalate"

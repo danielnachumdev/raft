@@ -37,30 +37,9 @@ class PushSubscriptionStore:
         with self._lock:
             rows = self._load()
             existing = self._find(rows, endpoint)
-            now = self._now()
             if existing is not None:
-                existing.update(
-                    {
-                        "p256dh": p256dh,
-                        "auth": auth,
-                        "user_agent": user_agent,
-                        "updated_at": now,
-                    }
-                )
-                self._persist(rows)
-                return dict(existing)
-            row = {
-                "id": str(uuid.uuid4()),
-                "endpoint": endpoint,
-                "p256dh": p256dh,
-                "auth": auth,
-                "user_agent": user_agent,
-                "created_at": now,
-                "updated_at": now,
-            }
-            rows.append(row)
-            self._persist(rows)
-            return dict(row)
+                return self._refresh(rows, existing, p256dh, auth, user_agent)
+            return self._insert(rows, endpoint, p256dh, auth, user_agent)
 
     def delete(self, subscription_id: str) -> bool:
         with self._lock:
@@ -79,6 +58,47 @@ class PushSubscriptionStore:
                 return False
             self._persist(kept)
             return True
+
+    def _refresh(
+        self,
+        rows: List[Dict[str, Any]],
+        existing: Dict[str, Any],
+        p256dh: str,
+        auth: str,
+        user_agent: Optional[str],
+    ) -> Dict[str, Any]:
+        existing.update(
+            {
+                "p256dh": p256dh,
+                "auth": auth,
+                "user_agent": user_agent,
+                "updated_at": self._now(),
+            }
+        )
+        self._persist(rows)
+        return dict(existing)
+
+    def _insert(
+        self,
+        rows: List[Dict[str, Any]],
+        endpoint: str,
+        p256dh: str,
+        auth: str,
+        user_agent: Optional[str],
+    ) -> Dict[str, Any]:
+        now = self._now()
+        row = {
+            "id": str(uuid.uuid4()),
+            "endpoint": endpoint,
+            "p256dh": p256dh,
+            "auth": auth,
+            "user_agent": user_agent,
+            "created_at": now,
+            "updated_at": now,
+        }
+        rows.append(row)
+        self._persist(rows)
+        return dict(row)
 
     def _load(self) -> List[Dict[str, Any]]:
         if not self.path.is_file():

@@ -43,41 +43,49 @@ class ServeNotificationsApi:
 
     def register(self, app) -> None:
         app.state.raft_home = self.stack.root
-        r = Depends(require_read("notifications"))
-        w = Depends(require_write("notifications"))
-        app.get("/api/notifications/channels", dependencies=[r])(self.api_list)
-        app.get("/api/notifications/channels/{channel_id}", dependencies=[r])(
+        read = Depends(require_read("notifications"))
+        write = Depends(require_write("notifications"))
+        self._register_channels(app, read, write)
+        self._register_delivery(app, read, write)
+
+    def _register_channels(self, app, read, write) -> None:
+        app.get("/api/notifications/channels", dependencies=[read])(self.api_list)
+        app.get("/api/notifications/channels/{channel_id}", dependencies=[read])(
             self.api_get
         )
-        app.post("/api/notifications/channels", dependencies=[w])(self.api_create)
-        app.put("/api/notifications/channels/{channel_id}", dependencies=[w])(
+        app.post("/api/notifications/channels", dependencies=[write])(self.api_create)
+        app.put("/api/notifications/channels/{channel_id}", dependencies=[write])(
             self.api_update
         )
-        app.delete("/api/notifications/channels/{channel_id}", dependencies=[w])(
+        app.delete("/api/notifications/channels/{channel_id}", dependencies=[write])(
             self.api_delete
         )
         app.post(
-            "/api/notifications/channels/{channel_id}/test", dependencies=[w]
+            "/api/notifications/channels/{channel_id}/test", dependencies=[write]
         )(self.api_test)
-        app.get("/api/notifications/strategies", dependencies=[r])(
+        app.get("/api/notifications/strategies", dependencies=[read])(
             self.api_strategies
         )
-        app.get("/api/notifications/delivery", dependencies=[r])(self.api_delivery_get)
-        app.patch("/api/notifications/delivery", dependencies=[w])(
+
+    def _register_delivery(self, app, read, write) -> None:
+        app.get("/api/notifications/delivery", dependencies=[read])(
+            self.api_delivery_get
+        )
+        app.patch("/api/notifications/delivery", dependencies=[write])(
             self.api_delivery_patch
         )
-        app.get("/api/notifications/push/vapid-public-key", dependencies=[r])(
+        app.get("/api/notifications/push/vapid-public-key", dependencies=[read])(
             self.api_vapid
         )
-        app.get("/api/notifications/push/subscriptions", dependencies=[r])(
+        app.get("/api/notifications/push/subscriptions", dependencies=[read])(
             self.api_push_list
         )
-        app.post("/api/notifications/push/subscriptions", dependencies=[w])(
+        app.post("/api/notifications/push/subscriptions", dependencies=[write])(
             self.api_push_upsert
         )
         app.delete(
             "/api/notifications/push/subscriptions/{subscription_id}",
-            dependencies=[w],
+            dependencies=[write],
         )(self.api_push_delete)
 
     def api_list(self) -> Dict[str, Any]:
