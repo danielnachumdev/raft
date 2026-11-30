@@ -75,6 +75,15 @@ class TestDashboardAuthMiddleware(RaftTestCase):
         )
 
     def _assert_identity_mode(self, auth: DashboardAuthConfig) -> None:
+        client = self._identity_client(auth)
+        denied = client.get("/api/status")
+        assert denied.status_code == 401
+        self._assert_unauth_login(denied.json(), auth)
+        ok = client.get("/api/status", headers={"X-Raft-Identity": "ops@example.com"})
+        assert ok.status_code == 200
+        assert client.cookies.get("raft_dash_session")
+
+    def _identity_client(self, auth: DashboardAuthConfig) -> TestClient:
         store = DashboardSessionStore(self.tmp_path)
         app = FastAPI()
         app.add_middleware(
@@ -88,15 +97,12 @@ class TestDashboardAuthMiddleware(RaftTestCase):
         def status():
             return {"ok": True}
 
-        client = TestClient(app)
-        denied = client.get("/api/status")
-        assert denied.status_code == 401
-        body = denied.json()
+        return TestClient(app)
+
+    @staticmethod
+    def _assert_unauth_login(body: dict, auth: DashboardAuthConfig) -> None:
         assert body["code"] == "dashboard_unauthenticated"
         if auth.mode == "oauth":
             assert body["login"] == {"path": "/oauth2/start?rd=/"}
         else:
             assert body["login"]["path"] == (auth.sign_in_url or "/")
-        ok = client.get("/api/status", headers={"X-Raft-Identity": "ops@example.com"})
-        assert ok.status_code == 200
-        assert client.cookies.get("raft_dash_session")
