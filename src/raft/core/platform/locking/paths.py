@@ -11,6 +11,7 @@ ACL_LOCK_NAME = "acl.lock"
 ALERTS_LOCK_NAME = "alerts.lock"
 DASHBOARD_LOCK_NAME = "dashboard.lock"
 INBOX_LOCK_NAME = "inbox.lock"
+PUSH_LOCK_NAME = "push.lock"
 
 
 class LockPaths:
@@ -39,6 +40,9 @@ class LockPaths:
 
     def inbox(self) -> Path:
         return self.directory() / INBOX_LOCK_NAME
+
+    def push(self) -> Path:
+        return self.directory() / PUSH_LOCK_NAME
 
     def app(self, name: str) -> Path:
         safe = name.replace("/", "_").replace("\\", "_")

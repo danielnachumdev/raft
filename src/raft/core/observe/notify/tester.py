@@ -31,7 +31,9 @@ class NotificationsTester:
     ) -> None:
         self._home = home
         self._registry = (
-            registry if registry is not None else NotificationCatalogs.default()
+            registry
+            if registry is not None
+            else NotificationCatalogs.default(home)
         )
         self._dispatcher = (
             dispatcher
@@ -42,11 +44,13 @@ class NotificationsTester:
     def send(self, channel_id: str) -> List[ChannelDelivery]:
         channel = self._require(channel_id)
         self._ensure_registered(channel)
+        settings = dict(channel.settings)
+        settings["_home"] = str(self._home)
         desc = ChannelDescriptor(
             channel_id=channel.id,
             type_id=channel.type,
             enabled=True,
-            settings=dict(channel.settings),
+            settings=settings,
         )
         return self._dispatcher.dispatch(self._probe(channel.id), [desc])
 

@@ -11,6 +11,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
       registerType: "autoUpdate",
       injectRegister: "auto",
       includeAssets: [
@@ -52,21 +55,8 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
-        navigateFallback: "/index.html",
+      injectManifest: {
         globPatterns: ["**/*.{js,css,html,ico,svg,png,webmanifest}"],
-        runtimeCaching: [
-          {
-            // Status/API polls and mutative actions must always hit the network.
-            urlPattern: ({ url }) => url.pathname.startsWith("/api/"),
-            handler: "NetworkOnly",
-          },
-          {
-            // oauth2-proxy paths must never be cached by the service worker.
-            urlPattern: ({ url }) => url.pathname.startsWith("/oauth2/"),
-            handler: "NetworkOnly",
-          },
-        ],
       },
     }),
   ],

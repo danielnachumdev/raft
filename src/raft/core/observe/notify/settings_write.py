@@ -37,7 +37,7 @@ class NotificationsSettingsWriter:
         self._path = HostPaths(data_home).notifications()
         self._parser = NotificationsSettingsParser()
         self._redactor = SettingsRedactor()
-        self._registry = registry or NotificationCatalogs.default()
+        self._registry = registry or NotificationCatalogs.default(data_home)
         self._gitops = NotificationsGitops(data_home)
 
     def list_public(self) -> Dict[str, Any]:

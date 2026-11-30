@@ -66,11 +66,13 @@ class TestAlertsInboxSource(RaftTestCase):
                 self.tmp_path, extra=[extra]
             )
         assert sources[0].source_id == "firewall-recommendation"
-        assert sources[1] is alerts
-        assert sources[2] is extra
+        assert sources[1].source_id == "control-plane"
+        assert sources[2] is alerts
+        assert sources[3] is extra
 
     def test_registry_skips_alerts_when_unavailable(self) -> None:
         with patch.object(AlertsInboxSource, "try_create", return_value=None):
             sources = InboxSourceRegistry.default(self.tmp_path)
-        assert len(sources) == 1
+        assert len(sources) == 2
         assert sources[0].source_id == "firewall-recommendation"
+        assert sources[1].source_id == "control-plane"

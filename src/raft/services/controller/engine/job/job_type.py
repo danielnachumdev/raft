@@ -11,4 +11,5 @@ class JobType(Enum):
     SERVICE_LOGS = "service-logs"
     ACME = "acme"
     ALERTS = "alerts"
+    INBOX_PUSH = "inbox-push"
     # SCALE intentionally absent — transitional side_ticks only.
