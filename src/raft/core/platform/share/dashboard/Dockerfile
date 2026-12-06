@@ -15,7 +15,7 @@ RUN set -eux; \
     esac; \
     DOCKER_VERSION=27.3.1; \
     COMPOSE_VERSION=5.5.1; \
-    OAUTH2_PROXY_VERSION=7.8.1; \
+    OAUTH2_PROXY_VERSION=7.15.6; \
     curl -fsSL \
       "https://download.docker.com/linux/static/stable/${DOCKER_ARCH}/docker-${DOCKER_VERSION}.tgz" \
       | tar -xz -C /tmp; \

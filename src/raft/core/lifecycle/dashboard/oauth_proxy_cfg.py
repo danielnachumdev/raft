@@ -53,6 +53,8 @@ class DashboardOAuthProxyCfg:
             'cookie_samesite = "lax"',
             "cookie_secure = true",
             "cookie_csrf_per_request = true",
+            # Bound distinct CSRF cookies so a login retry loop cannot 400.
+            "cookie_csrf_per_request_limit = 4",
             'cookie_csrf_expire = "5m"',
         ]
 

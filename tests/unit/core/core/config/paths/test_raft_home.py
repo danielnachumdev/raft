@@ -40,6 +40,7 @@ class TestRaftHome(RaftTestCase, TemplateAsserts):
         assert "load_module" not in conf
         assert "stream {" in conf
         assert "include /etc/nginx/stream-generated/*.conf;" in conf
+        assert "large_client_header_buffers 8 32k;" in conf
 
     def test_find_package_root_via_module_parents(
         self, monkeypatch: pytest.MonkeyPatch

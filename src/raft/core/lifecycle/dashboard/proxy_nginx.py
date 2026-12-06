@@ -76,6 +76,8 @@ class DashboardProxyNginx:
     def _http_temp_paths() -> str:
         return (
             "    access_log /tmp/raft-dashboard-nginx-access.log;\n"
+            "    client_header_buffer_size 4k;\n"
+            "    large_client_header_buffers 8 32k;\n"
             "    client_body_temp_path /tmp/nginx_client_body;\n"
             "    proxy_temp_path /tmp/nginx_proxy;\n"
             "    fastcgi_temp_path /tmp/nginx_fastcgi;\n"
