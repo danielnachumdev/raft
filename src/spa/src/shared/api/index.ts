@@ -9,6 +9,7 @@ export {
   DASHBOARD_UNAUTHENTICATED,
   authCodeFromBody,
   loginPathFromBody,
+  redirectIfAuthChallenge,
   redirectIfDashboardUnauth,
 } from "./sessionRedirect.ts";
 export {

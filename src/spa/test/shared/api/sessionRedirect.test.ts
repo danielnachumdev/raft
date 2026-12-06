@@ -4,6 +4,7 @@ import {
   DASHBOARD_UNAUTHENTICATED,
   authCodeFromBody,
   loginPathFromBody,
+  redirectIfAuthChallenge,
   redirectIfDashboardUnauth,
   resetSessionRedirectForTests,
   setSessionRedirectAssignForTests,
@@ -68,6 +69,32 @@ describe("redirectIfDashboardUnauth", () => {
       { status: 401 },
     );
     await redirectIfDashboardUnauth(res);
+    assert.deepEqual(hits, []);
+  });
+
+  it("reloads the document once for a manual auth redirect", () => {
+    const hits: string[] = [];
+    setSessionRedirectAssignForTests((url) => hits.push(url));
+    const res = new Response(null, { status: 302 });
+    redirectIfAuthChallenge(res);
+    redirectIfAuthChallenge(res);
+    assert.deepEqual(hits, ["/"]);
+  });
+
+  it("treats an opaque redirect as a login challenge", () => {
+    const hits: string[] = [];
+    setSessionRedirectAssignForTests((url) => hits.push(url));
+    redirectIfAuthChallenge({
+      type: "opaqueredirect",
+      status: 0,
+    } as Response);
+    assert.deepEqual(hits, ["/"]);
+  });
+
+  it("ignores a successful API response", () => {
+    const hits: string[] = [];
+    setSessionRedirectAssignForTests((url) => hits.push(url));
+    redirectIfAuthChallenge(new Response("{}", { status: 200 }));
     assert.deepEqual(hits, []);
   });
 

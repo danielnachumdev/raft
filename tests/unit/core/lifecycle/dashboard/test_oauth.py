@@ -37,10 +37,26 @@ class TestDashboardOAuth(RaftTestCase):
         assert "location = /api/update" in text
         assert "proxy_read_timeout 600s" in text
         assert "location = /api/github/callback" in text
+        self._assert_api_login_is_json(text)
+
+    def test_oauth_api_login_returns_json_not_redirect(self) -> None:
+        text = DashboardProxyNginx().render(
+            self._oauth_cfg(), listen=8787, app_port=18787
+        )
+        self._assert_api_login_is_json(text)
+
+    @staticmethod
+    def _assert_api_login_is_json(text: str) -> None:
+        assert "location /api/" in text
+        assert "location @raft_dashboard_api_signin" in text
+        assert "dashboard_unauthenticated" in text
+        assert "return 401" in text
+        assert "large_client_header_buffers 8 32k" in text
 
     def test_proxy_cfg_google_and_oidc(self) -> None:
         google = DashboardOAuthProxyCfg().render(self._oauth_cfg())
         assert 'provider = "google"' in google
+        assert "cookie_csrf_per_request_limit = 4" in google
         assert "/raft/host/secrets/dashboard/oauth-allowlist.txt" in google
         oidc = DashboardOAuthProxyCfg().render(
             self._oauth_cfg(provider="oidc", issuer="https://login.example.com/")

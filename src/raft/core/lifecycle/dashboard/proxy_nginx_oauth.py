@@ -24,14 +24,17 @@ class DashboardOAuthNginx:
         app_port: int,
         unauthorized: Path = IMAGE_UNAUTHORIZED,
     ) -> str:
-        auth = self._auth_directives(cfg.auth.identity_header)
+        header = cfg.auth.identity_header
+        page_auth = self._auth_directives(header, unauth="@raft_dashboard_signin")
+        api_auth = self._auth_directives(header, unauth="@raft_dashboard_api_signin")
         inner = (
             f"{self._auth_subrequest()}"
             f"{self._oauth_locations()}"
             f"{self._unauthorized_page(unauthorized)}"
             f"{self._public_github_callback(app_port)}"
-            f"{self._parts.location_update(app_port, auth=auth)}"
-            f"{self._parts.location_slash(app_port, auth=auth)}"
+            f"{self._parts.location_update(app_port, auth=api_auth)}"
+            f"{self._location_api(app_port, auth=api_auth)}"
+            f"{self._parts.location_slash(app_port, auth=page_auth)}"
             f"{self._named_locations()}"
         )
         return self._parts.server(listen, inner)
@@ -44,21 +47,40 @@ class DashboardOAuthNginx:
         )
 
     @staticmethod
-    def _auth_directives(header: str) -> str:
+    def _auth_directives(header: str, *, unauth: str) -> str:
         var = "x_auth_request_email"
         return (
             "            auth_request /_raft_dashboard_auth;\n"
             f"            auth_request_set $raft_identity $upstream_http_{var};\n"
             f"            proxy_set_header {header} $raft_identity;\n"
-            "            error_page 401 = @raft_dashboard_signin;\n"
+            f"            error_page 401 = {unauth};\n"
             "            error_page 403 = @raft_dashboard_denied;\n"
+        )
+
+    def _location_api(self, app_port: int, *, auth: str) -> str:
+        # Fetch must not follow a login redirect into /oauth2/start.
+        # Each start mints another CSRF cookie until Cookie exceeds nginx limits.
+        return (
+            "        location /api/ {\n"
+            f"{auth}"
+            f"{self._parts.proxy_pass(app_port)}"
+            "        }\n"
         )
 
     @staticmethod
     def _named_locations() -> str:
+        body = (
+            '{"detail":"authentication required",'
+            '"code":"dashboard_unauthenticated",'
+            '"login":{"path":"/oauth2/start?rd=/"}}'
+        )
         return (
             "        location @raft_dashboard_signin {\n"
             "            return 302 /oauth2/start?rd=$request_uri;\n"
+            "        }\n"
+            "        location @raft_dashboard_api_signin {\n"
+            "            default_type application/json;\n"
+            f"            return 401 '{body}';\n"
             "        }\n"
             "        location @raft_dashboard_denied {\n"
             "            return 302 /unauthorized;\n"

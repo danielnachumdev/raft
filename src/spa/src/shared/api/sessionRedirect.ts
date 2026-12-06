@@ -48,6 +48,19 @@ export async function redirectIfDashboardUnauth(
   assignLocation(loginPathFromBody(body));
 }
 
+/**
+ * Manual fetch redirects hide Location. Reload ``/`` once so the document
+ * request can start a single login instead of minting a CSRF cookie per poll.
+ */
+export function redirectIfAuthChallenge(res: Response): void {
+  if (redirecting) return;
+  const challenged =
+    res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400);
+  if (!challenged) return;
+  redirecting = true;
+  assignLocation("/");
+}
+
 async function readCloneJson(res: Response): Promise<unknown> {
   try {
     return await res.clone().json();

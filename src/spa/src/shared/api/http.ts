@@ -1,6 +1,9 @@
 /** Shared JSON error parsing + session-aware fetch for `/api/*`. */
 
-import { redirectIfDashboardUnauth } from "./sessionRedirect.ts";
+import {
+  redirectIfAuthChallenge,
+  redirectIfDashboardUnauth,
+} from "./sessionRedirect.ts";
 
 export async function readJsonBody(res: Response): Promise<unknown> {
   try {
@@ -28,7 +31,9 @@ export async function apiFetch(
   const res = await fetch(input, {
     credentials: "same-origin",
     ...init,
+    redirect: init?.redirect ?? "manual",
   });
+  redirectIfAuthChallenge(res);
   await redirectIfDashboardUnauth(res);
   return res;
 }
