@@ -45,6 +45,9 @@ _SSE_HEADERS = {
     "Connection": "keep-alive",
     "X-Accel-Buffering": "no",
 }
+# Unhashed PWA bootstrap files: CDNs/browsers must revalidate so SW updates land.
+_REVALIDATE_FILES = frozenset({"sw.js", "registerSW.js", "manifest.webmanifest"})
+_REVALIDATE_HEADERS = {"Cache-Control": "no-cache"}
 
 
 class ServePage:
@@ -77,8 +80,11 @@ class ServePage:
             raise HTTPException(status_code=404, detail="Not Found")
         static = self._spa_static_file(full_path)
         if static is not None:
-            return FileResponse(static)
-        return FileResponse(ServePaths.spa_index(), media_type="text/html")
+            headers = _REVALIDATE_HEADERS if full_path in _REVALIDATE_FILES else None
+            return FileResponse(static, headers=headers)
+        return FileResponse(
+            ServePaths.spa_index(), media_type="text/html", headers=_REVALIDATE_HEADERS
+        )
 
     def api_status(self) -> Dict[str, Any]:
         """Stack status for the SPA: lite live runtime + controller resource overlay.

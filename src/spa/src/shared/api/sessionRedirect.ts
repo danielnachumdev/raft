@@ -1,12 +1,14 @@
 /** Redirect once when the dashboard session is gone (PWA-safe recovery). */
 
+import { navigateToSignIn } from "./signInNavigation.ts";
+
 export const DASHBOARD_UNAUTHENTICATED = "dashboard_unauthenticated";
 
 const DEFAULT_LOGIN_PATH = "/login";
 
 let redirecting = false;
 let assignLocation: (url: string) => void = (url) => {
-  window.location.assign(url);
+  void navigateToSignIn(url);
 };
 
 /** Test seam: reset the one-shot redirect guard. */
