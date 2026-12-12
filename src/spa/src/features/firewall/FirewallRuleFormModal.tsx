@@ -136,30 +136,31 @@ export function FirewallRuleFormModal(props: Props) {
             autoComplete="off"
           />
         </label>
-        <label className="field fw-check">
-          <input
-            type="checkbox"
-            id="firewall-rule-port-any"
-            checked={portAny}
-            disabled={props.busy}
-            onChange={(e) => setPortAny(e.target.checked)}
-          />
-          Port any
-        </label>
-        {!portAny ? (
-          <label className="field">
-            Port
+        <div className="field">
+          <label htmlFor="firewall-rule-port">Port</label>
+          <div className="fw-port-row">
             <input
               id="firewall-rule-port"
               type="number"
               min={1}
               max={65535}
-              value={port}
-              disabled={props.busy}
+              value={portAny ? "" : port}
+              placeholder={portAny ? "any" : undefined}
+              disabled={props.busy || portAny}
               onChange={(e) => setPort(e.target.value)}
             />
-          </label>
-        ) : null}
+            <label className="check">
+              <input
+                type="checkbox"
+                id="firewall-rule-port-any"
+                checked={portAny}
+                disabled={props.busy}
+                onChange={(e) => setPortAny(e.target.checked)}
+              />
+              Any port
+            </label>
+          </div>
+        </div>
         <label className="field">
           Protocol
           <select

@@ -33,12 +33,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Narrow tiles wrap the hint to a second line instead of eliding it. */
 .stat-tile-hint {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   font-size: 0.8rem;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .stat-tile--ok .stat-tile-value {

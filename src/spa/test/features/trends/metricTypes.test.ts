@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  formatMetricTick,
   formatMetricValue,
   METRIC_TYPES,
   metricType,
@@ -22,6 +23,16 @@ describe("METRIC_TYPES registry", () => {
     assert.equal(yAxisSuffix("duration"), "ms");
     assert.equal(formatMetricValue(12.34, "duration"), "12.3 ms");
     assert.equal(formatMetricValue(2.5, "rate"), "2.50/s");
+  });
+
+  it("keeps byte axis ticks short enough for one line", () => {
+    assert.equal(formatMetricTick(0, "bytes"), "0 B");
+    assert.equal(formatMetricTick(512, "bytes"), "512 B");
+    assert.equal(formatMetricTick(800_000_000, "bytes"), "763 MiB");
+    assert.equal(formatMetricTick(1.5 * 1024 ** 3, "bytes"), "1.5 GiB");
+    assert.equal(formatMetricTick(2 * 1024 ** 2, "bytes"), "2 MiB");
+    assert.equal(formatMetricTick(-2048, "bytes"), "-2 KiB");
+    assert.equal(formatMetricValue(800_000_000, "bytes"), "762.9 MiB");
   });
 
   it("orders uniqueTypeIds by registry, not selection order", () => {

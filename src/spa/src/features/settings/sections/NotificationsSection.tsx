@@ -25,7 +25,7 @@ export function NotificationsSection(props: {
         </>
       }
     >
-      <p className="muted" id="settings-notifications-count">
+      <p className="muted settings-inline-note" id="settings-notifications-count">
         {v.channels.length} channel{v.channels.length === 1 ? "" : "s"}{" "}
         configured (secrets stay redacted here).
       </p>

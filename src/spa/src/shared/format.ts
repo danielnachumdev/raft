@@ -54,6 +54,11 @@ function isCount(value: number | null | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
 
+/** ``https://demo.example.com/`` → ``demo.example.com`` for dense link lists. */
+export function urlLabel(url: string): string {
+  return url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/$/, "");
+}
+
 /** ISO timestamp → ``just now`` / ``42s ago`` / ``5m ago`` / ``3h ago`` / ``2d ago``. */
 export function relativeTime(iso: string, now: number): string {
   const then = Date.parse(iso);

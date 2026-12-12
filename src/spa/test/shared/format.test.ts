@@ -6,7 +6,21 @@ import {
   formatDuration,
   formatPercent,
   relativeTime,
+  urlLabel,
 } from "../../src/shared/format.ts";
+
+describe("urlLabel", () => {
+  it("drops the scheme and a bare trailing slash", () => {
+    assert.equal(urlLabel("https://demo.example.com/"), "demo.example.com");
+    assert.equal(urlLabel("http://127.0.0.1:8080"), "127.0.0.1:8080");
+    assert.equal(urlLabel("tcp://192.0.2.10:5432"), "192.0.2.10:5432");
+  });
+
+  it("keeps paths beyond the root", () => {
+    assert.equal(urlLabel("https://demo.example.com/app/"), "demo.example.com/app");
+    assert.equal(urlLabel("demo.example.com"), "demo.example.com");
+  });
+});
 
 describe("formatBytes", () => {
   it("scales to binary units", () => {

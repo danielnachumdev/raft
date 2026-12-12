@@ -46,6 +46,7 @@
   margin: -0.35rem 0 0.85rem;
   color: var(--muted);
   font-size: 0.9rem;
+  text-wrap: pretty;
 }
 
 /* Toolbar strip inside a panel (filters, ranges). */

@@ -34,13 +34,10 @@ export type RaftVersion = {
   url?: string;
 };
 
-/** Top-bar version text (prefer server ``label``, else packaging semver). */
+/** Top-bar version text: ``v0.12.7`` for semver, git ``rev@sha`` labels as-is. */
 export function versionChromeText(version: RaftVersion): string {
-  const label = version.label?.trim();
-  if (label) {
-    return label;
-  }
-  return version.package;
+  const text = version.label?.trim() || version.package;
+  return /^\d/.test(text) ? `v${text}` : text;
 }
 
 /** Host facts from ``GET /api/status`` (VM identity + resource snapshot). */

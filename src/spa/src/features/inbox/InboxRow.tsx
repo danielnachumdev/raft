@@ -46,7 +46,7 @@ export function InboxRow(props: Props) {
             <span className="inbox-unread-dot" aria-hidden="true" />
           ) : null}
           <strong>{item.title}</strong>
-          <span className="inbox-source-tag">{sourceLabel(item.source)}</span>
+          <span className="chip inbox-source-tag">{sourceLabel(item.source)}</span>
         </div>
         <p className="item-row-meta">{item.summary}</p>
       </div>

@@ -107,7 +107,7 @@ function StreamsEditor(props: {
         </button>
       </div>
       {props.streams.length === 0 ? (
-        <p className="muted">No stream listeners. Add one for expose: stream apps.</p>
+        <p className="muted settings-inline-note">No stream listeners. Add one for expose: stream apps.</p>
       ) : null}
       {props.streams.map((stream, index) => (
         <div className="settings-stream-row form-grid" key={`${stream.name}-${index}`}>

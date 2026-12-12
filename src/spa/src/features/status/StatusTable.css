@@ -111,31 +111,39 @@
   min-width: 0;
 }
 
-/* Below desktop the table scrolls sideways: pin the row identity (and, when
-   there is room, the row actions) so neither scrolls out of reach. */
+/* Wide rows (long names, many URLs) can overflow even on desktop: the row
+   actions stay pinned so they never clip at the panel edge. */
+.status-table :is(th, td).actions-col {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--panel);
+  box-shadow: inset 1px 0 0 var(--line);
+}
+
+.status-table th.actions-col {
+  z-index: 2;
+}
+
+.status-row:hover td.actions-col {
+  background: var(--row-hover);
+}
+
+/* Below desktop the table scrolls sideways: also pin the row identity. */
 @media (max-width: 1099px) {
-  .status-table :is(th, td):first-child,
-  .status-table :is(th, td).actions-col {
+  .status-table :is(th, td):first-child {
     position: sticky;
+    left: 0;
     z-index: 1;
     background: var(--panel);
-  }
-
-  .status-table :is(th, td):first-child {
-    left: 0;
     box-shadow: inset -1px 0 0 var(--line);
   }
 
-  .status-table :is(th, td).actions-col {
-    right: 0;
-    box-shadow: inset 1px 0 0 var(--line);
-  }
-
-  .status-table th:is(:first-child, .actions-col) {
+  .status-table th:first-child {
     z-index: 2;
   }
 
-  .status-row:hover td:is(:first-child, .actions-col) {
+  .status-row:hover td:first-child {
     background: var(--row-hover);
   }
 }

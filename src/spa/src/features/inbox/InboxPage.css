@@ -25,12 +25,5 @@
 }
 
 .inbox-source-tag {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 0.3rem;
-  padding: 0.05rem 0.35rem;
+  font-size: 0.75rem;
 }
