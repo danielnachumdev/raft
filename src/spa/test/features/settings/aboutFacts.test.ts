@@ -63,7 +63,7 @@ describe("aboutFactRows", () => {
     );
     const versionRow = rows.find((r) => r.label === "raft version");
     assert.equal(versionRow?.href, href);
-    assert.match(versionRow?.value ?? "", /main@398e4ea/);
+    assert.equal(versionRow?.value, "raft main@398e4ea");
   });
 });
 

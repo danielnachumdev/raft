@@ -166,7 +166,7 @@ export function TrendsChart(props: {
   );
 }
 
-/** Byte / uptime ticks carry their own unit text ("762.9 MiB"). */
+/** Byte / uptime ticks carry their own unit text ("763 MiB"). */
 function axisWidth(typeId: MetricTypeId): number {
   return typeId === "bytes" || typeId === "uptime" ? 80 : 56;
 }

@@ -15,6 +15,7 @@ import {
   type DeliveryMatrix,
   type DeliveryPayload,
 } from "./pushApi";
+import { DeliveryMatrixTable } from "./DeliveryMatrixTable";
 import "./DeliveryMatrixSection.css";
 
 /** Surface × channel toggles + this-device Web Push enable. */
@@ -94,119 +95,72 @@ export function DeliveryMatrixSection() {
     }
   }
 
-  if (busy && !data) {
-    return <p className="muted">Loading delivery matrix…</p>;
-  }
-  if (error) return <p className="error-text">{error}</p>;
-  if (!data) return null;
-
-  const events = data.surfaces.filter((s) => s.group === "event");
-  const inbox = data.surfaces.filter((s) => s.group === "inbox");
-
   return (
-    <section className="delivery-matrix" id="notifications-delivery">
-      <header className="delivery-matrix__head">
+    <section className="panel delivery-matrix" id="notifications-delivery">
+      <div className="panel-head">
         <h2>Delivery</h2>
-        <p className="muted">
-          Choose inbox vs Web Push per surface. Push needs the dashboard on HTTPS
-          (or localhost) and, on iOS, the installed Home Screen app.
-        </p>
-      </header>
-
-      <div className="delivery-matrix__device">
-        {!pushSupported() && pushNeedsHomeScreen() ? (
-          <p className="muted">
-            Install Raft to your Home Screen to enable Web Push on iOS.
-          </p>
-        ) : !pushSupported() ? (
-          <p className="muted">This browser does not support Web Push.</p>
-        ) : deviceOn ? (
-          <button
-            type="button"
-            className="btn"
-            disabled={deviceBusy}
-            onClick={() => void onDisableDevice()}
-          >
-            Disable push on this device
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={deviceBusy}
-            onClick={() => void onEnableDevice()}
-          >
-            Enable push on this device
-          </button>
-        )}
+        {data ? (
+          <div className="panel-head-actions">
+            <DevicePushControl
+              busy={deviceBusy}
+              on={deviceOn}
+              onEnable={() => void onEnableDevice()}
+              onDisable={() => void onDisableDevice()}
+            />
+          </div>
+        ) : null}
       </div>
-
-      <MatrixTable
-        title="Control-plane & alerts"
-        surfaces={events}
-        matrix={data.matrix}
-        onToggle={toggle}
-      />
-      <MatrixTable
-        title="Inbox sources"
-        surfaces={inbox}
-        matrix={data.matrix}
-        onToggle={toggle}
-      />
+      <p className="panel-lede">
+        Choose inbox vs Web Push per surface. Push needs the dashboard on HTTPS
+        (or localhost) and, on iOS, the installed Home Screen app.
+      </p>
+      {error ? (
+        <p className="error-text">{error}</p>
+      ) : busy && !data ? (
+        <p className="muted">Loading delivery matrix…</p>
+      ) : data ? (
+        <div className="delivery-matrix__tables">
+          <DeliveryMatrixTable
+            title="Control-plane & alerts"
+            surfaces={data.surfaces.filter((s) => s.group === "event")}
+            matrix={data.matrix}
+            onToggle={toggle}
+          />
+          <DeliveryMatrixTable
+            title="Inbox sources"
+            surfaces={data.surfaces.filter((s) => s.group === "inbox")}
+            matrix={data.matrix}
+            onToggle={toggle}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }
 
-function MatrixTable({
-  title,
-  surfaces,
-  matrix,
-  onToggle,
-}: {
-  title: string;
-  surfaces: DeliveryPayload["surfaces"];
-  matrix: DeliveryMatrix;
-  onToggle: (id: string, channel: "inbox" | "push") => void;
+function DevicePushControl(props: {
+  busy: boolean;
+  on: boolean;
+  onEnable: () => void;
+  onDisable: () => void;
 }) {
-  if (!surfaces.length) return null;
+  if (!pushSupported()) {
+    return (
+      <span className="muted delivery-matrix__device-note">
+        {pushNeedsHomeScreen()
+          ? "Install Raft to your Home Screen to enable Web Push on iOS."
+          : "This browser does not support Web Push."}
+      </span>
+    );
+  }
   return (
-    <div className="delivery-matrix__table-wrap">
-      <h3>{title}</h3>
-      <table className="delivery-matrix__table">
-        <thead>
-          <tr>
-            <th scope="col">Surface</th>
-            <th scope="col">Inbox</th>
-            <th scope="col">Push</th>
-          </tr>
-        </thead>
-        <tbody>
-          {surfaces.map((surface) => {
-            const row = matrix[surface.id] || { inbox: true, push: false };
-            return (
-              <tr key={surface.id}>
-                <th scope="row">{surface.label}</th>
-                <td>
-                  <input
-                    type="checkbox"
-                    checked={row.inbox}
-                    aria-label={`${surface.label} inbox`}
-                    onChange={() => onToggle(surface.id, "inbox")}
-                  />
-                </td>
-                <td>
-                  <input
-                    type="checkbox"
-                    checked={row.push}
-                    aria-label={`${surface.label} push`}
-                    onChange={() => onToggle(surface.id, "push")}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <button
+      type="button"
+      className="btn btn-sm"
+      disabled={props.busy}
+      onClick={props.on ? props.onDisable : props.onEnable}
+    >
+      {props.on ? "Disable push on this device" : "Enable push on this device"}
+    </button>
   );
 }

@@ -55,127 +55,129 @@ export function OauthSetupPanel(props: {
   };
 
   return (
-    <section className="panel deploy-panel oauth-setup" id="github-oauth-setup">
-      <h2>Set up GitHub OAuth</h2>
+    <>
       <TemporaryOverrideBanner
         doc="settings.yaml"
         id="github-oauth-temp-override"
       />
-      <p className="muted">
-        Create a GitHub OAuth App for this ops UI, then paste the Client ID and
-        Client Secret below. The Authorization callback URL must match exactly
-        (public dashboard host when one is set; otherwise{" "}
-        <code>127.0.0.1</code> for localhost serve / SSH tunnel). Login later
-        requests scopes <code>{hints.scopes}</code>.
-      </p>
-      <ol className="oauth-setup-steps">
-        <li>
-          Open{" "}
-          <a
-            className="oauth-inline-link"
-            href={hints.oauth_app_url}
-            target="_blank"
-            rel="noreferrer"
-            id="oauth-app-create-link"
-          >
-            Create GitHub OAuth App
-          </a>
-          . Text fields may be prefilled; if empty, copy the values below
-          exactly.
-        </li>
-        <FieldStep
-          label="Application name"
-          value={hints.application_name}
-          id="oauth-application-name"
-        />
-        <FieldStep
-          label="Homepage URL"
-          value={hints.homepage_url}
-          id="oauth-homepage-url"
-        />
-        <FieldStep
-          label="Application description"
-          value={hints.description}
-          id="oauth-description"
-        />
-        <FieldStep
-          label="Authorization callback URL"
-          value={hints.callback_url}
-          id="oauth-callback-url"
-        />
-        <li>
-          Leave <strong>Enable Device Flow</strong>{" "}
-          <em>{hints.enable_device_flow ? "on" : "off (unset)"}</em> — use the
-          browser redirect flow, not device codes.
-        </li>
-        <li>
-          Leave{" "}
-          <strong>Expire user access tokens</strong>{" "}
-          <em>
-            {hints.expire_user_access_tokens ? "on" : "off (unset)"}
-          </em>{" "}
-          (GitHub may label this{" "}
-          <strong>Expire user authorization tokens</strong>).
-        </li>
-        <li>
-          Click <strong>Register application</strong>, then paste Client ID and
-          Client Secret below.
-        </li>
-      </ol>
-      {alreadyConfigured ? (
-        <div className="oauth-setup-configured" id="oauth-already-configured">
-          <p className="muted">
-            OAuth App credentials are already configured on this host. Continue
-            to connect or manage GitHub accounts.
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={busy}
-            id="oauth-continue-configured"
-            onClick={() => onContinue?.()}
-          >
-            Continue
-          </button>
-        </div>
-      ) : (
-        <form className="oauth-setup-form" onSubmit={(e) => void onSubmit(e)}>
-          <label className="field">
-            Client ID
-            <input
-              id="oauth-client-id"
-              autoComplete="off"
-              value={clientId}
+      <section className="panel deploy-panel oauth-setup" id="github-oauth-setup">
+        <h2>Set up GitHub OAuth</h2>
+        <p className="panel-lede">
+          Create a GitHub OAuth App for this ops UI, then paste the Client ID and
+          Client Secret below. The Authorization callback URL must match exactly
+          (public dashboard host when one is set; otherwise{" "}
+          <code>127.0.0.1</code> for localhost serve / SSH tunnel). Login later
+          requests scopes <code>{hints.scopes}</code>.
+        </p>
+        <ol className="oauth-setup-steps">
+          <li>
+            Open{" "}
+            <a
+              className="oauth-inline-link"
+              href={hints.oauth_app_url}
+              target="_blank"
+              rel="noreferrer"
+              id="oauth-app-create-link"
+            >
+              Create GitHub OAuth App
+            </a>
+            . Text fields may be prefilled; if empty, copy the values below
+            exactly.
+          </li>
+          <FieldStep
+            label="Application name"
+            value={hints.application_name}
+            id="oauth-application-name"
+          />
+          <FieldStep
+            label="Homepage URL"
+            value={hints.homepage_url}
+            id="oauth-homepage-url"
+          />
+          <FieldStep
+            label="Application description"
+            value={hints.description}
+            id="oauth-description"
+          />
+          <FieldStep
+            label="Authorization callback URL"
+            value={hints.callback_url}
+            id="oauth-callback-url"
+          />
+          <li>
+            Leave <strong>Enable Device Flow</strong>{" "}
+            <em>{hints.enable_device_flow ? "on" : "off (unset)"}</em> — use the
+            browser redirect flow, not device codes.
+          </li>
+          <li>
+            Leave{" "}
+            <strong>Expire user access tokens</strong>{" "}
+            <em>
+              {hints.expire_user_access_tokens ? "on" : "off (unset)"}
+            </em>{" "}
+            (GitHub may label this{" "}
+            <strong>Expire user authorization tokens</strong>).
+          </li>
+          <li>
+            Click <strong>Register application</strong>, then paste Client ID and
+            Client Secret below.
+          </li>
+        </ol>
+        {alreadyConfigured ? (
+          <div className="oauth-setup-configured" id="oauth-already-configured">
+            <p className="muted">
+              OAuth App credentials are already configured on this host. Continue
+              to connect or manage GitHub accounts.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
               disabled={busy}
-              onChange={(e) => setClientId(e.target.value)}
-              placeholder="Iv1.…"
-              required
-            />
-          </label>
-          <label className="field">
-            Client secret
-            <input
-              id="oauth-client-secret"
-              type="password"
-              autoComplete="off"
-              value={clientSecret}
+              id="oauth-continue-configured"
+              onClick={() => onContinue?.()}
+            >
+              Continue
+            </button>
+          </div>
+        ) : (
+          <form className="oauth-setup-form" onSubmit={(e) => void onSubmit(e)}>
+            <label className="field">
+              Client ID
+              <input
+                id="oauth-client-id"
+                autoComplete="off"
+                value={clientId}
+                disabled={busy}
+                onChange={(e) => setClientId(e.target.value)}
+                placeholder="Iv1.…"
+                required
+              />
+            </label>
+            <label className="field">
+              Client secret
+              <input
+                id="oauth-client-secret"
+                type="password"
+                autoComplete="off"
+                value={clientSecret}
+                disabled={busy}
+                onChange={(e) => setClientSecret(e.target.value)}
+                placeholder="Paste client secret"
+                required
+              />
+            </label>
+            <button
+              type="submit"
+              className="btn btn-primary"
               disabled={busy}
-              onChange={(e) => setClientSecret(e.target.value)}
-              placeholder="Paste client secret"
-              required
-            />
-          </label>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={busy}
-            id="oauth-save-config"
-          >
-            {busy ? "Saving…" : "Save and continue"}
-          </button>
-        </form>
-      )}
-    </section>
+              id="oauth-save-config"
+            >
+              {busy ? "Saving…" : "Save and continue"}
+            </button>
+          </form>
+        )}
+      </section>
+    </>
   );
 }
 

@@ -101,11 +101,11 @@ function TopbarTools(props: { pathname: string }) {
             rel="noreferrer"
             title={version.line}
           >
-            v{versionChromeText(version)}
+            {versionChromeText(version)}
           </a>
         ) : (
           <span className="topbar-version" id="raft-version" title={version.line}>
-            v{versionChromeText(version)}
+            {versionChromeText(version)}
           </span>
         )
       ) : null}

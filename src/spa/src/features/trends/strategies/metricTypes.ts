@@ -32,7 +32,7 @@ export const METRIC_TYPES: MetricTypeDef[] = [
     label: "Bytes",
     axisSuffix: "",
     formatValue: formatBytes,
-    formatTick: formatBytes,
+    formatTick: formatBytesTick,
   },
   {
     id: "rate",
@@ -56,6 +56,21 @@ function formatBytes(n: number): string {
   if (abs < 1024 ** 2) return `${(n / 1024).toFixed(1)} KiB`;
   if (abs < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MiB`;
   return `${(n / 1024 ** 3).toFixed(2)} GiB`;
+}
+
+const TICK_UNITS = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
+
+/** Axis labels must fit the gutter on one line: ``762.9 MiB`` → ``763 MiB``. */
+function formatBytesTick(n: number): string {
+  let scaled = Math.abs(n);
+  let unit = 0;
+  while (scaled >= 1024 && unit < TICK_UNITS.length - 1) {
+    scaled /= 1024;
+    unit += 1;
+  }
+  const digits = unit > 0 && scaled < 10 && !Number.isInteger(scaled) ? 1 : 0;
+  const sign = n < 0 ? "-" : "";
+  return `${sign}${scaled.toFixed(digits)} ${TICK_UNITS[unit]}`;
 }
 
 function formatUptime(n: number): string {

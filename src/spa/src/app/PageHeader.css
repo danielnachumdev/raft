@@ -53,6 +53,7 @@
   margin: 0.3rem 0 0;
   font-size: 0.92rem;
   max-width: 46rem;
+  text-wrap: pretty;
 }
 
 .page-header-meta {

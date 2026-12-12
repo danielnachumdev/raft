@@ -127,7 +127,6 @@ export function NotificationsSettingsPage() {
             doc="notifications.yaml"
             id="notifications-temp-override"
           />
-          <DeliveryMatrixSection />
           {catalogEmpty ? (
             <section
               className="callout callout-warn notifications-empty-catalog"
@@ -161,6 +160,7 @@ export function NotificationsSettingsPage() {
               onSendTest={(ch) => void sendTest(ch)}
             />
           </section>
+          <DeliveryMatrixSection />
         </>
       ) : null}
 

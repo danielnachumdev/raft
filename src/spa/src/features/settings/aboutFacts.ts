@@ -33,7 +33,7 @@ export function aboutFactRows(
   const rows: AboutFactRow[] = [
     {
       label: "raft version",
-      value: version ? version.line || versionChromeText(version) : "-",
+      value: version ? versionValue(version, versionHref) : "-",
       mono: true,
       href: versionHref,
     },
@@ -86,6 +86,13 @@ export function aboutFactRows(
     },
   );
   return rows;
+}
+
+/** The row already links ``href``; drop the line's ``(url)`` echo of it. */
+function versionValue(version: RaftVersion, href: string | undefined): string {
+  const line = version.line || versionChromeText(version);
+  const suffix = href ? ` (${href})` : "";
+  return suffix && line.endsWith(suffix) ? line.slice(0, -suffix.length) : line;
 }
 
 function stringOrDash(value: unknown): string {

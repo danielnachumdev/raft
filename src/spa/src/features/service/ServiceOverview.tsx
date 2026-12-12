@@ -21,7 +21,7 @@ export function ServiceOverview(props: { data: ServiceDetailPayload }) {
   const { container: c, presentation: p } = props.data;
   const uptime = c.uptime_seconds !== null ? formatDuration(c.uptime_seconds) : p.uptime;
   const memLabel = formatBytes(c.memory.used_bytes);
-  const rxLabel = `↓ ${formatBytes(c.network.rx_bytes)}`;
+  const rxLabel = formatBytes(c.network.rx_bytes);
   const pidLabel = formatCount(c.pids);
   return (
     <StatTiles label="Service overview" id="service-overview">
@@ -65,7 +65,7 @@ export function ServiceOverview(props: { data: ServiceDetailPayload }) {
             {rxLabel}
           </FlashValue>
         }
-        hint={`↑ ${formatBytes(c.network.tx_bytes)} sent`}
+        hint={`received · ${formatBytes(c.network.tx_bytes)} sent`}
       />
       <StatTile
         label="Processes"
@@ -87,7 +87,7 @@ function tileTone(tone: UtilTone): "ok" | "warn" | "bad" | undefined {
 }
 
 function startedHint(started: string): string | undefined {
-  return started && started !== "-" ? `Started ${started}` : undefined;
+  return started && started !== "-" ? `Since ${started}` : undefined;
 }
 
 function limitHint(limit: string, unit: string): string {

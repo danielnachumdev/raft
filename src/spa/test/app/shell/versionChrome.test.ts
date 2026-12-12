@@ -8,7 +8,7 @@ import { versionChromeText } from "../../../src/shared/api/status.ts";
 const shellRoot = join(dirname(fileURLToPath(import.meta.url)), "../../../src/app");
 
 describe("versionChromeText", () => {
-  it("prefers label over packaging semver", () => {
+  it("prefers label over packaging semver without a v prefix for git refs", () => {
     assert.equal(
       versionChromeText({
         package: "0.1.0",
@@ -19,10 +19,14 @@ describe("versionChromeText", () => {
     );
   });
 
-  it("falls back to package when label missing", () => {
+  it("prefixes semver labels and the package fallback with v", () => {
     assert.equal(
       versionChromeText({ package: "0.12.7", line: "raft 0.12.7" }),
-      "0.12.7",
+      "v0.12.7",
+    );
+    assert.equal(
+      versionChromeText({ package: "0.12.7", line: "raft 0.12.7", label: "0.12.7" }),
+      "v0.12.7",
     );
   });
 });

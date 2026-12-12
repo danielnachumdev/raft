@@ -27,7 +27,14 @@ export function StatTile(props: {
     <li className={props.tone ? `stat-tile stat-tile--${props.tone}` : "stat-tile"}>
       <span className="stat-tile-label">{props.label}</span>
       <span className="stat-tile-value">{props.value}</span>
-      {props.hint ? <span className="stat-tile-hint">{props.hint}</span> : null}
+      {props.hint ? (
+        <span
+          className="stat-tile-hint"
+          title={typeof props.hint === "string" ? props.hint : undefined}
+        >
+          {props.hint}
+        </span>
+      ) : null}
     </li>
   );
 }

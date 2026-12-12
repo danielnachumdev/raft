@@ -47,7 +47,7 @@ export function SectionCard(props: {
         {props.hint ? (
           <p className="muted settings-section-hint">{props.hint}</p>
         ) : null}
-        {props.source ? (
+        {props.source && kind !== "always" ? (
           <p className="muted settings-section-source">
             Enablement: <code>{props.source}</code>
           </p>

@@ -95,6 +95,12 @@
   min-width: 0;
 }
 
+/* Inline notes inside a section read like the section hint, not body copy. */
+p.settings-inline-note {
+  margin: var(--space-2) 0;
+  font-size: var(--text-md);
+}
+
 .settings-section-body > .form-grid:first-child .field:first-child,
 .settings-section-body > .form-grid:first-child > .field {
   margin-top: var(--space-2);
