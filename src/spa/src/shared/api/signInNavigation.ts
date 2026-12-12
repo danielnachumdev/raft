@@ -3,7 +3,8 @@
  *
  * A stale service worker can answer the sign-in navigation with its cached
  * shell, which polls, gets 401 again, and navigates again — forever. Drop
- * workers before leaving and refuse a second hop inside a short window.
+ * workers before leaving and allow at most one hop per window; a hop inside
+ * the window is deferred (never dropped, or the page would sit on 401s).
  */
 
 export const SIGN_IN_LOOP_WINDOW_MS = 15_000;
@@ -11,20 +12,18 @@ const LAST_SIGN_IN_KEY = "raft-sign-in-redirect-at";
 
 type ClaimStorage = Pick<Storage, "getItem" | "setItem">;
 
-/** True when no sign-in redirect happened within the loop window. */
-export function claimSignInRedirect(
-  storage: ClaimStorage | null,
-  now: number,
-): boolean {
-  if (!storage) return true;
+/** ``0`` claims the hop now (and records it); otherwise ms until allowed. */
+export function signInDelayMs(storage: ClaimStorage | null, now: number): number {
+  if (!storage) return 0;
   try {
     const last = Number(storage.getItem(LAST_SIGN_IN_KEY) || 0);
-    if (now - last < SIGN_IN_LOOP_WINDOW_MS) return false;
+    const wait = last + SIGN_IN_LOOP_WINDOW_MS - now;
+    if (wait > 0) return wait;
     storage.setItem(LAST_SIGN_IN_KEY, String(now));
   } catch {
     /* storage blocked — fall back to the per-page guard */
   }
-  return true;
+  return 0;
 }
 
 /** Unregister every worker so the next navigation goes to the network. */
@@ -41,8 +40,10 @@ export async function dropServiceWorkers(
 }
 
 export async function navigateToSignIn(url: string): Promise<void> {
-  if (!claimSignInRedirect(sessionStorageOrNull(), Date.now())) {
-    console.warn("raft: sign-in redirect suppressed (loop guard)", url);
+  const wait = signInDelayMs(sessionStorageOrNull(), Date.now());
+  if (wait > 0) {
+    console.warn(`raft: sign-in redirect deferred ${wait}ms (loop guard)`, url);
+    setTimeout(() => void navigateToSignIn(url), wait);
     return;
   }
   await dropServiceWorkers(globalThis.navigator?.serviceWorker);
