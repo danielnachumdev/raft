@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "node:path";
@@ -6,9 +6,33 @@ import { fileURLToPath } from "node:url";
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * One id per production build: baked into the bundle and written to
+ * ``build.json`` (read by ``raft serve`` → ``X-Raft-Build``). A mismatch
+ * tells a tab it runs a stale bundle. Dev builds define nothing.
+ */
+function raftBuildId(): Plugin {
+  const buildId = Date.now().toString(36);
+  return {
+    name: "raft-build-id",
+    config(_config, { command }) {
+      if (command !== "build") return;
+      return { define: { __RAFT_BUILD_ID__: JSON.stringify(buildId) } };
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "build.json",
+        source: `${JSON.stringify({ buildId })}\n`,
+      });
+    },
+  };
+}
+
 // Production build → packaged static files served by ``raft serve`` (one process).
 export default defineConfig({
   plugins: [
+    raftBuildId(),
     react(),
     VitePWA({
       strategies: "injectManifest",

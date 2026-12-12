@@ -1,5 +1,6 @@
 /** Shared JSON error parsing + session-aware fetch for `/api/*`. */
 
+import { refreshIfStaleBuild } from "./buildRefresh.ts";
 import {
   redirectIfAuthChallenge,
   redirectIfDashboardUnauth,
@@ -22,7 +23,8 @@ export function detailFromBody(body: unknown): string | null {
 
 /**
  * ``fetch`` for dashboard APIs: same-origin cookies + redirect on
- * ``dashboard_unauthenticated`` (expired session / PWA recovery).
+ * ``dashboard_unauthenticated`` (expired session / PWA recovery) + reload
+ * when the server ships a newer build than this bundle.
  */
 export async function apiFetch(
   input: RequestInfo | URL,
@@ -35,5 +37,8 @@ export async function apiFetch(
   });
   redirectIfAuthChallenge(res);
   await redirectIfDashboardUnauth(res);
+  refreshIfStaleBuild(res).catch((err: unknown) => {
+    console.warn("raft: stale-build refresh failed", err);
+  });
   return res;
 }

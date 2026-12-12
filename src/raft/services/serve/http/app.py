@@ -21,6 +21,7 @@ from ..notifications import ServeNotificationsApi
 from ..rbac import ServeRbacApi
 from ..settings import ServeSettingsApi
 from ..update import ServeUpdateApi
+from .build_middleware import BuildIdMiddleware
 from .downloads import ServeDownloads
 from .page import ServePage
 from .paths import ServePaths
@@ -78,7 +79,8 @@ class ServeAppFactory:
             name="assets",
         )
         self._register_spa(app, page)
-        # Last added = outermost so auth denials also get security headers.
+        # Last added = outermost so auth denials also get these headers.
+        app.add_middleware(BuildIdMiddleware)
         app.add_middleware(SecurityHeadersMiddleware)
         return app
 
