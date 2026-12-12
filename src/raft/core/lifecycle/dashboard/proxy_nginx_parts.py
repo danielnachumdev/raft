@@ -1,14 +1,8 @@
 """Shared nginx location fragments for dashboard proxy configs."""
 
 from .browser_security import BrowserSecurityHeaders
+from .pwa_shell import PwaShell
 from .update_proxy_timeout import UPDATE_PROXY_TIMEOUT
-
-# Vite bake files the service worker precaches (public wheel; no operator data).
-PWA_SHELL_PATTERN = (
-    r"^/(sw\.js|registerSW\.js|index\.html|manifest\.webmanifest"
-    r"|favicon\.svg|icons\.svg|apple-touch-icon\.png|pwa-[0-9a-z-]+\.png"
-    r"|assets/[^/]+)$"
-)
 
 
 class DashboardNginxParts:
@@ -42,13 +36,9 @@ class DashboardNginxParts:
         )
 
     def location_pwa_shell(self, app_port: int) -> str:
-        """Ungated SPA shell so service worker updates never hit a login redirect.
-
-        Browsers reject redirected ``sw.js`` fetches, and a stale worker keeps
-        serving its cached shell for every navigation (including sign-in).
-        """
+        """Ungated SPA shell (see ``PwaShell``); the app gate exempts it too."""
         return (
-            f'        location ~ "{PWA_SHELL_PATTERN}" {{\n'
+            f'        location ~ "{PwaShell.PATTERN}" {{\n'
             f"{self.proxy_pass(app_port)}"
             "        }\n"
         )

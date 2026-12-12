@@ -8,7 +8,7 @@ from raft.core.core.config.settings.dashboard_config import (
     DashboardConfig,
 )
 from raft.core.lifecycle.dashboard.proxy_nginx import DashboardProxyNginx
-from raft.core.lifecycle.dashboard.proxy_nginx_parts import PWA_SHELL_PATTERN
+from raft.core.lifecycle.dashboard.pwa_shell import PwaShell
 from raft.services.serve.http.paths import ServePaths
 from tests.unit.base import RaftTestCase
 
@@ -91,7 +91,7 @@ class TestDashboardProxyNginx(RaftTestCase):
         self._assert_pwa_shell_ungated(self._password_nginx())
 
     def test_pwa_shell_pattern_matches_bake_files_only(self) -> None:
-        shell = re.compile(PWA_SHELL_PATTERN)
+        shell = re.compile(PwaShell.PATTERN)
         for path in ("/sw.js", "/index.html", "/assets/index-Ab1.js", "/pwa-192.png"):
             assert shell.match(path), path
         for path in ("/", "/api/status", "/settings", "/assets/a/b.js", "/x/sw.js"):
@@ -101,11 +101,11 @@ class TestDashboardProxyNginx(RaftTestCase):
         sw = (ServePaths.spa_dir() / "sw.js").read_text(encoding="utf-8")
         urls = re.findall(r'"url":"([^"]+)"', sw)
         assert "index.html" in urls
-        shell = re.compile(PWA_SHELL_PATTERN)
+        shell = re.compile(PwaShell.PATTERN)
         assert [u for u in urls if not shell.match(f"/{u}")] == []
 
     @staticmethod
     def _assert_pwa_shell_ungated(text: str) -> None:
         shell = text.split("location ~ ")[1].split("}")[0]
-        assert PWA_SHELL_PATTERN in shell
+        assert PwaShell.PATTERN in shell
         assert "auth_request" not in shell
