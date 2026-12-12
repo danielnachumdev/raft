@@ -75,9 +75,10 @@ Wait up to `RAFT_LOCK_TIMEOUT_SECONDS` (default **300**). Nesting in-process re-
 8. **Healing ≠ scaling:** `healing:` in settings; `spec.scaling` is per-App. Healer skips intentional `scaledToZero`.
 9. **Serve binds localhost only** (`127.0.0.1`). Not an edge listener. Mutative serve actions use the same flock rules as CLI; gate redeploy matches CLI (edge-downtime warning).
 10. **SPA poll:** status ~2s while tab visible; `/api/status` reloads registry on collect (`refresh_apps=True`), skips live `docker stats` (CPU/mem from controller `resources.jsonl`), and coalesces overlapping polls with a short TTL cache. Trends on the home page mounts after first status paint.
-11. **No PII / no live inventory in fixtures, screenshots, or PR bodies** — use `demo-api`, `192.0.2.0/24`, etc.
-12. **UI PRs need screenshots** (agent-browser + `gh pr edit --attach`) — unit tests alone are not Proof for visible SPA changes.
-13. **Desired apps are not in git** — only examples under `examples/`.
+11. **Stale-bundle refresh:** Vite bakes one build id into the bundle and `share/serve/spa/build.json`; serve sends it as `X-Raft-Build` on every response (`BuildIdMiddleware`). `apiFetch` compares it with the bundle id and on mismatch drops SWs + caches and reloads — once per served id per tab (`sessionStorage`), deferred while a dialog/field is active, else a toast. Do not precache `build.json`.
+12. **No PII / no live inventory in fixtures, screenshots, or PR bodies** — use `demo-api`, `192.0.2.0/24`, etc.
+13. **UI PRs need screenshots** (agent-browser + `gh pr edit --attach`) — unit tests alone are not Proof for visible SPA changes.
+14. **Desired apps are not in git** — only examples under `examples/`.
 
 ---
 

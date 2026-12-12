@@ -30,3 +30,7 @@ class ServePaths:
     def spa_assets_dir(cls) -> Path:
         return cls.spa_dir() / "assets"
 
+    @classmethod
+    def spa_build_file(cls) -> Path:
+        return cls.spa_dir() / "build.json"
+
