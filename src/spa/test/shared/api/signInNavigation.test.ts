@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   SIGN_IN_LOOP_WINDOW_MS,
-  claimSignInRedirect,
   dropServiceWorkers,
+  signInDelayMs,
 } from "../../../src/shared/api/signInNavigation.ts";
 
 function memoryStorage(): Pick<Storage, "getItem" | "setItem"> {
@@ -16,29 +16,30 @@ function memoryStorage(): Pick<Storage, "getItem" | "setItem"> {
   };
 }
 
-describe("claimSignInRedirect", () => {
-  it("allows the first redirect and blocks a second inside the window", () => {
+describe("signInDelayMs", () => {
+  it("allows the first redirect and defers a second until the window ends", () => {
     const storage = memoryStorage();
-    assert.equal(claimSignInRedirect(storage, 1_000_000), true);
-    assert.equal(claimSignInRedirect(storage, 1_000_500), false);
+    assert.equal(signInDelayMs(storage, 1_000_000), 0);
+    assert.equal(signInDelayMs(storage, 1_000_500), SIGN_IN_LOOP_WINDOW_MS - 500);
   });
 
-  it("allows another redirect after the window", () => {
+  it("allows (and re-arms) once the window has passed", () => {
     const storage = memoryStorage();
-    assert.equal(claimSignInRedirect(storage, 1_000_000), true);
+    assert.equal(signInDelayMs(storage, 1_000_000), 0);
     const later = 1_000_000 + SIGN_IN_LOOP_WINDOW_MS;
-    assert.equal(claimSignInRedirect(storage, later), true);
+    assert.equal(signInDelayMs(storage, later), 0);
+    assert.equal(signInDelayMs(storage, later + 1), SIGN_IN_LOOP_WINDOW_MS - 1);
   });
 
   it("allows when storage is missing or throws", () => {
-    assert.equal(claimSignInRedirect(null, 1), true);
+    assert.equal(signInDelayMs(null, 1), 0);
     const broken = {
       getItem: () => {
         throw new Error("blocked");
       },
       setItem: () => undefined,
     };
-    assert.equal(claimSignInRedirect(broken, 1), true);
+    assert.equal(signInDelayMs(broken, 1), 0);
   });
 });
 
