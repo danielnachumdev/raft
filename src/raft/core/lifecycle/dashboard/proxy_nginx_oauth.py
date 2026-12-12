@@ -11,7 +11,7 @@ IMAGE_UNAUTHORIZED = Path("/opt/dashboard/unauthorized.html")
 
 
 class DashboardOAuthNginx:
-    """auth_request → oauth2-proxy; SPA only after allowlist success."""
+    """auth_request → oauth2-proxy; routes + APIs only after allowlist success."""
 
     def __init__(self) -> None:
         self._parts = DashboardNginxParts()
@@ -32,6 +32,7 @@ class DashboardOAuthNginx:
             f"{self._oauth_locations()}"
             f"{self._unauthorized_page(unauthorized)}"
             f"{self._public_github_callback(app_port)}"
+            f"{self._parts.location_pwa_shell(app_port)}"
             f"{self._parts.location_update(app_port, auth=api_auth)}"
             f"{self._location_api(app_port, auth=api_auth)}"
             f"{self._parts.location_slash(app_port, auth=page_auth)}"

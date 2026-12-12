@@ -39,6 +39,16 @@ class TestDashboardOAuth(RaftTestCase):
         assert "location = /api/github/callback" in text
         self._assert_api_login_is_json(text)
 
+    def test_oauth_pwa_shell_skips_auth(self) -> None:
+        text = DashboardProxyNginx().render(
+            self._oauth_cfg(), listen=8787, app_port=18787
+        )
+        shell = text.split("location ~ ")[1].split("}")[0]
+        assert "sw\\.js" in shell
+        assert "assets/" in shell
+        assert "auth_request" not in shell
+        assert "proxy_pass http://127.0.0.1:18787" in shell
+
     def test_oauth_api_login_returns_json_not_redirect(self) -> None:
         text = DashboardProxyNginx().render(
             self._oauth_cfg(), listen=8787, app_port=18787

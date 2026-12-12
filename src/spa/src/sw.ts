@@ -10,19 +10,22 @@ import { NetworkOnly } from "workbox-strategies";
 
 declare let self: ServiceWorkerGlobalScope;
 
+// Server-owned pages (auth proxy / sign-in) must never get the cached SPA shell.
+const SERVER_OWNED = [/^\/api\//, /^\/oauth2\//, /^\/login$/, /^\/unauthorized$/];
+
+void self.skipWaiting();
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 clientsClaim();
 
 registerRoute(
-  ({ url }) =>
-    url.pathname.startsWith("/api/") || url.pathname.startsWith("/oauth2/"),
+  ({ url }) => SERVER_OWNED.some((re) => re.test(url.pathname)),
   new NetworkOnly(),
 );
 
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL("/index.html"), {
-    denylist: [/^\/api\//, /^\/oauth2\//],
+    denylist: SERVER_OWNED,
   }),
 );
 

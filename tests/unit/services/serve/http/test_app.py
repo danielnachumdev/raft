@@ -198,6 +198,14 @@ class TestServeAppFactory(RaftTestCase):
         assert icon.status_code == 200
         assert icon.headers["content-type"].startswith("image/")
 
+    def test_spa_bootstrap_files_revalidate_but_hashed_assets_do_not(self) -> None:
+        client, _ = serve_fx.client_and_status(
+            StackMakers.make_stack(self.tmp_path), serve_fx.empty_snapshot()
+        )
+        for path in ("/sw.js", "/registerSW.js", "/manifest.webmanifest", "/"):
+            assert client.get(path).headers.get("cache-control") == "no-cache"
+        assert "cache-control" not in client.get("/pwa-192.png").headers
+
     def test_spa_static_file_rejects_unsafe_paths(self) -> None:
         from raft.services.serve.http.page import ServePage
 
