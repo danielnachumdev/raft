@@ -11,6 +11,7 @@ from raft.core.core.config.settings.dashboard_config import DashboardConfig
 from raft.core.core.db.dashboard_sessions import COOKIE_NAME, DashboardSessionStore
 from raft.core.core.rbac import RbacEnforcer, RbacIdentity
 from raft.core.core.rbac.identity import NONE_BOOTSTRAP_SUBJECT
+from raft.core.lifecycle.dashboard import PwaShell
 
 from .auth_errors import DashboardAuthErrors
 from .cookies import DashboardSessionCookies
@@ -88,7 +89,8 @@ class DashboardAuthMiddleware:
         if mode == "none":
             request.state.rbac_subject = NONE_BOOTSTRAP_SUBJECT
             return None
-        if request.url.path in self._public:
+        path = request.url.path
+        if path in self._public or PwaShell.matches(path):
             return None
         cookie = request.cookies.get(COOKIE_NAME)
         subject = self._store.subject_for(cookie)

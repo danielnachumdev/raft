@@ -20,13 +20,20 @@ from tests.unit.base import RaftTestCase, StackMakers
 
 
 class TestMiddlewareGaps(RaftTestCase):
-    def test_assets_require_auth(self) -> None:
-        app = self._app_with(
-            DashboardConfig(auth=DashboardAuthConfig(mode="password"))
-        )
-        client = TestClient(app, follow_redirects=False)
-        assert client.get("/assets/x.js").status_code == 302
-        assert client.get("/api/status").status_code == 401
+    def test_pwa_shell_skips_auth_in_every_mode(self) -> None:
+        for auth in (
+            DashboardAuthConfig(mode="password"),
+            DashboardAuthConfig(mode="oauth"),
+            DashboardAuthConfig(
+                mode="external",
+                verify_url="http://auth.demo.example/verify",
+                sign_in_url="https://auth.demo.example/sign-in",
+            ),
+        ):
+            app = self._app_with(DashboardConfig(auth=auth))
+            client = TestClient(app, follow_redirects=False)
+            assert client.get("/assets/x.js").status_code == 200, auth.mode
+            assert client.get("/api/status").status_code == 401, auth.mode
 
     def test_none_and_unknown_mode(self) -> None:
         none_app = self._app_with(
