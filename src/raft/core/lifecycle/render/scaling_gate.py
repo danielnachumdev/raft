@@ -59,11 +59,15 @@ class ScalingGate:
         names = " ".join(spec.server_names(app.public_host))
         listen_line = self._listen_line(listen, ssl=ssl)
         certs = self._tls_certs(app, spec) if ssl else ""
+        body = ""
+        if spec.client_max_body_size:
+            body = f"    client_max_body_size {spec.client_max_body_size};\n"
         return (
             f"# scaling:{app.name}\n"
             "server {\n"
             f"{listen_line}"
             f"    server_name {names};\n"
+            f"{body}"
             f"{certs}"
             "    resolver 127.0.0.11 valid=10s ipv6=off;\n"
             "\n"
