@@ -93,7 +93,7 @@ Align with the README table; detail for agents:
 | TLS `off` / `origin` / `acme` | **Shipped** | ACME = HTTP-01 only; no DNS-01/wildcards |
 | Scale-to-zero | **Shipped** | HTTP + `publicHost`; holding on gate (`holdingPage` override); wake diagnostic id |
 | Edge visitor HTML overrides | **Shipped** | `unavailablePage` / `forbiddenPage` / `maintenancePage` (+ `scaling.holdingPage`); require `publicHost`; samples in `examples/edge-pages/` + `examples/http-only-site/.raft/` |
-| Per-app gate upload limit | **Shipped** | Optional `spec.clientMaxBodySize` (nginx size, e.g. `5m`) → `client_max_body_size` on that app’s gate TLS server only; omit → nginx default `1m` |
+| Per-app upload body limit | **Shipped** | Optional `spec.clientMaxBodySize` (nginx size, e.g. `5m`) → `client_max_body_size` on that app’s gate TLS **and** router Host server; omit → nginx default `1m` at both hops |
 | Intentional STATUS markers | **Shipped** | Live cutover → `redeploying` + maintenance.html chooser; operator Down → `manual-stop` (heal/alerts skip like scaled-to-zero) |
 | Multi-app `group` / `dependsOn` / volumes / `envFile` / `expose: none` | **Shipped** | |
 | Worker Apps (`ports: []`) | **Shipped** | `readiness: none`; no scaling/TLS origin\|acme |
@@ -225,7 +225,7 @@ Also: `raft update` = update raft itself; published edge listeners changed → `
 - As an operator, I refresh an already-applied name without re-feeding the manifest → `raft redeploy demo-api` (same idea for gate\|router\|controller\|dashboard when that unit needs a generation refresh).
 - As an operator during a live apply/redeploy cutover, I expect STATUS `redeploying` and visitors to see maintenance HTML (not unavailable) if the upstream fails mid-window.
 - As an operator, I brand edge visitor pages per App → ship HTML under the app root and set `unavailablePage` / `forbiddenPage` / `maintenancePage` (and optional `scaling.holdingPage`).
-- As an operator, I raise the gate upload cap for one App (avatars / media) → set `spec.clientMaxBodySize: 5m` (nginx size); other Apps stay on the nginx default.
+- As an operator, I raise the upload cap for one App (avatars / media) → set `spec.clientMaxBodySize: 5m` (nginx size) so gate TLS and router Host both allow it; other Apps stay on the nginx default.
 - As an operator, I power the stack or one service with existing images → `raft up` / `raft down` [`NAME`].
 - As an operator, I stop a service for maintenance without removing it from the registry → `raft down demo-api` (STATUS `manual-stop`, not not-running).
 - As an operator, I bring a stopped service back on its existing image → `raft up demo-api`.

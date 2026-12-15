@@ -51,8 +51,8 @@ class AppSpec:
     unavailable_page: Optional[str] = None
     forbidden_page: Optional[str] = None
     maintenance_page: Optional[str] = None
-    # Optional nginx size for gate TLS ``client_max_body_size`` (e.g. "5m").
-    # Omitted → nginx default (1m) on that app's edge server only.
+    # Optional nginx size for gate TLS + router Host ``client_max_body_size``
+    # (e.g. "5m"). Omitted → nginx default (1m) on that app's edge only.
     client_max_body_size: Optional[str] = None
 
     def depend_names(self) -> tuple[str, ...]:

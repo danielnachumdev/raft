@@ -36,10 +36,14 @@ class HttpEdge:
     @staticmethod
     def _server_block(app: App, spec: AppSpec, upstream: str) -> list[str]:
         names = " ".join(spec.server_names(app.public_host))
+        body: list[str] = []
+        if spec.client_max_body_size:
+            body.append(f"    client_max_body_size {spec.client_max_body_size};")
         return [
             "server {",
             "    listen 80;",
             f"    server_name {names};",
+            *body,
             "",
             "    location / {",
             f"        proxy_pass http://{upstream};",

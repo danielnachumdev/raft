@@ -30,6 +30,18 @@ class TestEdgeHandlers(RaftTestCase):
         frag = HttpEdge().contribute(app, spec, spec.ports[0], edge=EdgeConfig())
         assert "web-http.conf" in frag.upstreams
         assert any("server_name web.example.com" in line for line in frag.router_servers)
+        assert not any("client_max_body_size" in line for line in frag.router_servers)
+
+    def test_http_edge_emits_client_max_body_size(self) -> None:
+        app = AppMakers.make_app("web", public_host="web.example.com")
+        spec = AppSpec(
+            ports=(PortSpec(name="http", container_port=80, expose="http"),),
+            client_max_body_size="5m",
+        )
+        frag = HttpEdge().contribute(app, spec, spec.ports[0], edge=EdgeConfig())
+        joined = "\n".join(frag.router_servers)
+        assert "client_max_body_size 5m;" in joined
+        assert joined.index("server_name") < joined.index("client_max_body_size")
 
     def test_tls_edge_requires_https(self) -> None:
         app = AppMakers.make_app("web", public_host="web.example.com")
