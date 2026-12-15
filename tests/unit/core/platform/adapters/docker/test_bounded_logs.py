@@ -1,5 +1,7 @@
 """Bounded docker logs fetch — timeout / byte budget."""
 
+import os
+import time
 from unittest.mock import MagicMock
 
 from raft.core.platform.adapters.docker.bounded_logs import (
@@ -154,6 +156,28 @@ class TestBoundedDockerLogs:
         text = BoundedDockerLogs(shell).fetch("cid", since="", timeout=0.05, max_bytes=9999)
         assert text == ""
         proc.kill.assert_called()
+
+    def test_timeout_does_not_hang_on_blocking_readline(self) -> None:
+        """Pipe with no writer data: must time out without blocking forever."""
+        read_fd, write_fd = os.pipe()
+        shell, proc = self._proc_with_pipe_stdout(read_fd)
+        try:
+            t0 = time.monotonic()
+            text = BoundedDockerLogs(shell).fetch("cid", since="", timeout=0.15)
+            assert time.monotonic() - t0 < 1.0
+            assert text == ""
+            proc.kill.assert_called()
+        finally:
+            os.close(write_fd)
+
+    def _proc_with_pipe_stdout(self, read_fd: int):
+        shell = MagicMock()
+        proc = MagicMock()
+        proc.stdout = os.fdopen(read_fd, "r")
+        proc.poll.return_value = None
+        proc.args = ["docker", "logs", "cid"]
+        shell.popen.return_value = proc
+        return shell, proc
 
     def test_trim_incomplete_trailing_line(self) -> None:
         assert BoundedDockerLogs._trim_incomplete_line("a\nb") == "a\n"

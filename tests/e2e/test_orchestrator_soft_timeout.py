@@ -1,4 +1,4 @@
-"""E2E: soft-timeout must not stack overlapping job workers (controller OOM root cause)."""
+"""E2E: soft-timeout reclaim unblocks schedule without stacking every tick."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ pytestmark = pytest.mark.e2e
 
 INTERVAL = 1.0
 SOFT_TIMEOUT = 0.05
-OVERLAP_CYCLES = 8
+UNDER_BUDGET_CYCLES = 5
 
 
 class _Clock:
@@ -51,15 +51,16 @@ class _OverlapProbe:
                 self.active["n"] -= 1
 
 
-class TestE2ESoftTimeoutNoOverlap:
-    """Soft-timeout must stay advisory so SKIP_IF_RUNNING prevents worker pile-up."""
+class TestE2ESoftTimeoutReclaim:
+    """Soft-timeout reclaims tracking once; under-budget ticks still skip."""
 
-    def test_soft_timeout_does_not_start_overlapping_workers(self) -> None:
+    def test_soft_timeout_reclaims_without_tick_stacking(self) -> None:
         probe = _OverlapProbe()
         clock = _Clock()
         orch = self._armed_orchestrator(probe.blocking_ship, clock)
-        self._run_past_soft_timeout(orch, clock, probe)
-        self._assert_no_overlap_while_held(orch, probe)
+        self._start_then_skip_under_budget(orch, clock, probe)
+        self._assert_reclaim_starts_one_replacement(orch, clock, probe)
+        self._assert_skip_while_replacement_under_budget(orch, clock, probe)
         self._assert_can_run_again_after_reap(orch, clock, probe)
 
     def _armed_orchestrator(self, run: Callable[[], None], clock: _Clock) -> JobOrchestrator:
@@ -76,28 +77,43 @@ class TestE2ESoftTimeoutNoOverlap:
         orch._arm_first_fires(clock())
         return orch
 
-    def _run_past_soft_timeout(
+    def _start_then_skip_under_budget(
         self, orch: JobOrchestrator, clock: _Clock, probe: _OverlapProbe
     ) -> None:
         self._dispatch(orch, clock)
-        time.sleep(SOFT_TIMEOUT + 0.05)
-        for _ in range(OVERLAP_CYCLES):
+        time.sleep(0.01)
+        for _ in range(UNDER_BUDGET_CYCLES):
             clock.advance(INTERVAL)
             self._dispatch(orch, clock)
-            time.sleep(0.01)
-
-    def _assert_no_overlap_while_held(
-        self, orch: JobOrchestrator, probe: _OverlapProbe
-    ) -> None:
-        assert max(probe.peaks) == 1, f"overlapping workers: peaks={probe.peaks}"
+        assert max(probe.peaks) == 1
         assert orch._is_running(JobIds.SERVICE_LOGS)
-        assert orch._soft_warned == {JobIds.SERVICE_LOGS}
+
+    def _assert_reclaim_starts_one_replacement(
+        self, orch: JobOrchestrator, clock: _Clock, probe: _OverlapProbe
+    ) -> None:
+        time.sleep(SOFT_TIMEOUT + 0.05)
+        clock.advance(INTERVAL)
+        self._dispatch(orch, clock)
+        time.sleep(0.02)
+        assert max(probe.peaks) == 2, f"expected one replacement: peaks={probe.peaks}"
+        assert orch._is_running(JobIds.SERVICE_LOGS)
+        assert probe.active["n"] == 2
+
+    def _assert_skip_while_replacement_under_budget(
+        self, orch: JobOrchestrator, clock: _Clock, probe: _OverlapProbe
+    ) -> None:
+        before = len(probe.peaks)
+        for _ in range(UNDER_BUDGET_CYCLES):
+            clock.advance(INTERVAL)
+            self._dispatch(orch, clock)
+        assert len(probe.peaks) == before, "must not stack while under soft-timeout"
+        assert max(probe.peaks) == 2
 
     def _assert_can_run_again_after_reap(
         self, orch: JobOrchestrator, clock: _Clock, probe: _OverlapProbe
     ) -> None:
         probe.hold.set()
-        orch.join_running(timeout=2.0)
+        time.sleep(0.05)
         orch._reap_finished()
         assert not orch._is_running(JobIds.SERVICE_LOGS)
         probe.hold.clear()
@@ -105,9 +121,8 @@ class TestE2ESoftTimeoutNoOverlap:
         self._dispatch(orch, clock)
         time.sleep(0.02)
         assert probe.active["n"] == 1
-        assert max(probe.peaks) == 1
         probe.hold.set()
-        orch.join_running(timeout=2.0)
+        time.sleep(0.05)
 
     def _dispatch(self, orch: JobOrchestrator, clock: _Clock) -> None:
         def sleep(_delay: float) -> None:

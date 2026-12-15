@@ -1,6 +1,7 @@
 """Bounded ``docker logs`` fetch — timeout + byte budget for the controller."""
 
 import logging
+import select
 import subprocess
 import time
 from dataclasses import dataclass
@@ -154,7 +155,8 @@ class BoundedDockerLogs:
         deadline: float,
         timeout: float,
     ) -> Optional[str]:
-        if time.monotonic() >= deadline:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not self._stdout_ready(stdout, remaining):
             logger.error("command timed out after %ss cmd=%s", timeout, proc.args)
             return None
         line = stdout.readline()
@@ -164,6 +166,16 @@ class BoundedDockerLogs:
             time.sleep(0.01)
             return ""
         return line
+
+    @staticmethod
+    def _stdout_ready(stdout, remaining: float) -> bool:
+        """Wait until stdout is readable, or until ``remaining`` elapses."""
+        try:
+            fileno = stdout.fileno()
+        except (AttributeError, OSError, ValueError):
+            return True  # mocks / non-fd streams: fall through to readline
+        ready, _, _ = select.select([fileno], [], [], max(0.0, remaining))
+        return bool(ready)
 
     @staticmethod
     def _append_line(

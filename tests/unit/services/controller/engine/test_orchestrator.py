@@ -73,12 +73,14 @@ class TestJobOrchestrator:
         assert runs["n"] == 1
         release.set()
 
-    def test_soft_timeout_keeps_worker_tracked_so_skip_holds(self) -> None:
+    def test_soft_timeout_reclaims_so_schedule_can_restart(self) -> None:
+        """Hung past soft-timeout must reclaim tracking so SKIP_IF_RUNNING unblocks."""
         hold = threading.Event()
         runs = {"n": 0}
         clock, orch = self._start_blocking_metrics(hold, runs)
-        self._assert_skip_after_soft_timeout(orch, clock, runs)
-        self._assert_reruns_after_finish(orch, clock, hold, runs)
+        self._assert_reclaim_allows_restart(orch, clock, runs)
+        self._assert_skip_while_replacement_under_budget(orch, clock, runs)
+        hold.set()
 
     def _start_blocking_metrics(self, hold: threading.Event, runs: dict):
         def blocking() -> None:
@@ -92,21 +94,19 @@ class TestJobOrchestrator:
         assert runs["n"] == 1
         return clock, orch
 
-    def _assert_skip_after_soft_timeout(self, orch, clock: _Clock, runs: dict) -> None:
+    def _assert_reclaim_allows_restart(self, orch, clock: _Clock, runs: dict) -> None:
         time.sleep(0.08)
         clock.advance(1.0)
         self._run_one_cycle(orch, clock)
-        assert runs["n"] == 1
-        assert orch._is_running(JobIds.METRICS)
+        assert runs["n"] == 2, "soft-timeout must reclaim so a replacement can start"
 
-    def _assert_reruns_after_finish(
-        self, orch, clock: _Clock, hold: threading.Event, runs: dict
+    def _assert_skip_while_replacement_under_budget(
+        self, orch, clock: _Clock, runs: dict
     ) -> None:
-        hold.set()
-        orch.join_running(timeout=2.0)
         clock.advance(1.0)
         self._run_one_cycle(orch, clock)
         assert runs["n"] == 2
+        assert orch._is_running(JobIds.METRICS)
 
     def test_one_shot_asap_and_replace_pending(self) -> None:
         runs: List[str] = []
