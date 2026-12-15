@@ -16,7 +16,7 @@ SideTick = Callable[[], None]
 
 
 class JobOrchestrator:
-    """Register periodic jobs, enqueue one-shots; soft-timeout is advisory only."""
+    """Register periodic jobs, enqueue one-shots; soft-timeout reclaims tracking."""
 
     def __init__(self, side_ticks: Sequence[SideTick] = ()) -> None:
         self._specs: Dict[str, JobSpec] = {}
@@ -144,6 +144,7 @@ class JobOrchestrator:
         self._workers[spec.job_id] = worker
         self._started_mono[spec.job_id] = time.monotonic()
         self._timeouts[spec.job_id] = spec.timeout_seconds
+        self._soft_warned.discard(spec.job_id)
         worker.start()
 
     def _safe_run(self, spec: JobSpec) -> None:
@@ -163,34 +164,36 @@ class JobOrchestrator:
             self._forget_worker(job_id)
 
     def _check_soft_timeouts(self) -> None:
-        """Warn once per overdue worker; keep it tracked (SKIP_IF_RUNNING holds)."""
+        """Reclaim overdue workers so SKIP_IF_RUNNING can start one replacement."""
         now = time.monotonic()
         for job_id, worker in list(self._workers.items()):
-            self._warn_soft_timeout_if_due(job_id, worker, now)
+            self._reclaim_soft_timeout_if_due(job_id, worker, now)
 
-    def _warn_soft_timeout_if_due(
+    def _reclaim_soft_timeout_if_due(
         self, job_id: str, worker: threading.Thread, now: float
     ) -> None:
-        if not worker.is_alive() or job_id in self._soft_warned:
+        if not worker.is_alive():
             return
         started = self._started_mono.get(job_id)
         timeout = self._timeouts.get(job_id)
         if started is None or timeout is None or now - started < timeout:
             return
-        self._soft_warned.add(job_id)
         logger.warning(
             "job soft-timeout id=%s timeout=%ss "
-            "(keeping worker tracked; skip-if-running until it finishes)",
+            "(reclaiming tracking so a replacement may start)",
             job_id,
             timeout,
         )
+        self._soft_warned.add(job_id)
+        self._forget_worker(job_id, clear_soft_warned=False)
 
-    def _forget_worker(self, job_id: str) -> None:
-        """Drop tracking after a worker thread has exited."""
+    def _forget_worker(self, job_id: str, *, clear_soft_warned: bool = True) -> None:
+        """Drop tracking after exit or soft-timeout reclaim."""
         self._workers.pop(job_id, None)
         self._started_mono.pop(job_id, None)
         self._timeouts.pop(job_id, None)
-        self._soft_warned.discard(job_id)
+        if clear_soft_warned:
+            self._soft_warned.discard(job_id)
 
     def _run_side_ticks(self) -> None:
         for tick in self._side_ticks:

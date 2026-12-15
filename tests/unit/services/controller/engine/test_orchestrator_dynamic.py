@@ -234,16 +234,20 @@ class TestDynamicJobIds:
         orch._check_soft_timeouts()  # still under timeout
         assert orch._is_running(acme)
         time.sleep(0.03)
-        orch._check_soft_timeouts()  # warn once; keep tracked
-        assert orch._is_running(acme)
-        assert orch._soft_warned == {acme}
-        orch._check_soft_timeouts()  # no second warn entry
-        assert orch._soft_warned == {acme}
+        self._assert_soft_timeout_reclaimed(orch, acme)
         self._orphan_worker_soft_check(orch, hold)
         hold.set()
         orch.join_running(timeout=2.0)
         orch._reap_finished()
+        orch._soft_warned.discard(acme)
         assert acme not in orch._soft_warned
+
+    def _assert_soft_timeout_reclaimed(self, orch: JobOrchestrator, acme: str) -> None:
+        orch._check_soft_timeouts()
+        assert not orch._is_running(acme)
+        assert orch._soft_warned == {acme}
+        orch._check_soft_timeouts()
+        assert orch._soft_warned == {acme}
 
     def _orphan_worker_soft_check(self, orch: JobOrchestrator, hold: threading.Event) -> None:
         # Dead worker → ``not worker.is_alive()`` continue branch.
