@@ -1,14 +1,16 @@
 """FastAPI handlers for ordered edge firewall (#211)."""
 
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from fastapi import Body, HTTPException, Query
 
 from raft.core.core.errors.cta import OperatorError
 from raft.core.core.models.stack import Stack
-from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 from raft.core.lifecycle.firewall import FirewallService
 from raft.services.serve.auth.route_deps import RouteRbacDeps
+
+if TYPE_CHECKING:
+    from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 
 
 class ServeFirewallApi:
@@ -19,7 +21,7 @@ class ServeFirewallApi:
         stack: Stack,
         *,
         service: Optional[FirewallService] = None,
-        orchestrator: Optional[Orchestrator] = None,
+        orchestrator: Optional["Orchestrator"] = None,
     ) -> None:
         self.stack = stack
         self._service = service or FirewallService(

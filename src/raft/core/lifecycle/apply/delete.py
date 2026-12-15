@@ -11,7 +11,6 @@ from raft.core.core.models.app import App
 from raft.core.core.models.registry import AppRegistry
 from raft.core.core.models.stack import Stack, load_stack
 from raft.core.core.ui import OperatorSay
-from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 from raft.core.platform.adapters.docker import DockerStack
 from raft.core.platform.adapters.shell import Shell
 from raft.core.platform.auth import GitAuthManager
@@ -47,7 +46,7 @@ class AppDelete:
             self._remove_host_job_artifacts(name)
             OperatorSay.say(f"deleted {name} from registry", style="ok")
             fresh = load_stack(self.stack.root)
-            Orchestrator(fresh).render()
+            self._rerender(fresh)
             self._announce(name, fresh)
 
     def _require_applied(self, name: str) -> App:
@@ -122,6 +121,12 @@ class AppDelete:
         if self._docker is not None:
             return self._docker
         return DockerStack(self.stack, Shell(self.stack.root))
+
+    @staticmethod
+    def _rerender(fresh: Stack) -> None:
+        from raft.core.lifecycle.deploy.orchestrator import Orchestrator
+
+        Orchestrator(fresh).render()
 
     @staticmethod
     def _announce(name: str, fresh: Stack) -> None:

@@ -122,10 +122,7 @@ class TestPushCoverageEdges(RaftTestCase):
         return WebPushGateway(self.tmp_path, keys=keys)
 
     def _assert_gateway_ok(self, gateway, response, expected: int = 201) -> None:
-        with patch(
-            "raft.core.observe.notify.push.web_push_gateway.webpush",
-            return_value=response,
-        ):
+        with patch("pywebpush.webpush", return_value=response):
             status = gateway.post(
                 endpoint="https://push.example.invalid/x",
                 p256dh="pk",
@@ -144,10 +141,7 @@ class TestPushCoverageEdges(RaftTestCase):
         gateway = self._gateway()
         err = WebPushException("no-status")
         err.response = None
-        with patch(
-            "raft.core.observe.notify.push.web_push_gateway.webpush",
-            side_effect=err,
-        ):
+        with patch("pywebpush.webpush", side_effect=err):
             with pytest.raises(WebPushException):
                 gateway.post(
                     endpoint="https://push.example.invalid/x",

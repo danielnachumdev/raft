@@ -241,7 +241,7 @@ class TestOrchRedeploy(OrchestratorTestCase):
 
     def test_ensure_acme_best_effort_swallows_errors(self) -> None:
         with patch(
-            "raft.core.lifecycle.deploy.orchestrator.stack_up.AcmeEnsure",
+            "raft.core.lifecycle.acme.ensure.AcmeEnsure",
             side_effect=RuntimeError("acme boom"),
         ):
             self.orch._ensure_acme_best_effort(["app"])

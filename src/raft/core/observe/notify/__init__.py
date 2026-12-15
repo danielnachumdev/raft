@@ -1,5 +1,7 @@
 """In-process notification dispatch (strategy ABC, registry, dispatcher)."""
 
+from typing import Any
+
 from .catalogs import NotificationCatalogs
 from .channel import ChannelDescriptor
 from .channel_delivery import ChannelDelivery
@@ -13,12 +15,7 @@ from .registry import NotificationRegistry
 from .settings_redactor import SettingsRedactor
 from .settings_write import NotificationsSettingsWriter
 from .severity import NotificationSeverity
-from .strategies import (
-    EmailStrategy,
-    WebhookStrategy,
-    WebPushStrategy,
-    WhatsAppStrategy,
-)
+from .strategies import EmailStrategy, WebhookStrategy, WhatsAppStrategy
 from .strategy import NotificationStrategy
 from .tester import KIND_NOTIFICATIONS_TEST, NotificationsTester
 
@@ -44,3 +41,12 @@ __all__ = [
     "WebhookStrategy",
     "WhatsAppStrategy",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    if name != "WebPushStrategy":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from .strategies.webpush import WebPushStrategy
+
+    globals()[name] = WebPushStrategy
+    return WebPushStrategy

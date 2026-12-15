@@ -202,7 +202,9 @@ class TestServiceActions(RaftTestCase):
         actions = ServiceActions(stack)
         with patch("raft.core.observe.ops.actions.service.DockerStack") as docker_cls:
             with patch("raft.core.observe.ops.actions.service.Shell"):
-                with patch("raft.core.observe.ops.actions.service.Orchestrator") as orch_cls:
+                with patch(
+                    "raft.core.lifecycle.deploy.orchestrator.Orchestrator"
+                ) as orch_cls:
                     docker_cls.return_value = MagicMock()
                     orch_cls.return_value = MagicMock()
                     with self._with_app_locks() as locks:
