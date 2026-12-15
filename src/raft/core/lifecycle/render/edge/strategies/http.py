@@ -34,13 +34,13 @@ class HttpEdge:
         )
 
     @staticmethod
-    def _server_block(app: App, spec: AppSpec, upstream: str) -> list[str]:
-        names = " ".join(spec.server_names(app.public_host))
+    def _body_size_lines(spec: AppSpec) -> list[str]:
+        size = spec.client_max_body_size
+        return [f"    client_max_body_size {size};"] if size else []
+
+    @staticmethod
+    def _proxy_location(upstream: str) -> list[str]:
         return [
-            "server {",
-            "    listen 80;",
-            f"    server_name {names};",
-            "",
             "    location / {",
             f"        proxy_pass http://{upstream};",
             "        proxy_set_header Host $host;",
@@ -50,6 +50,18 @@ class HttpEdge:
             "        proxy_connect_timeout 3s;",
             "        proxy_read_timeout 30s;",
             "    }",
+        ]
+
+    @staticmethod
+    def _server_block(app: App, spec: AppSpec, upstream: str) -> list[str]:
+        names = " ".join(spec.server_names(app.public_host))
+        return [
+            "server {",
+            "    listen 80;",
+            f"    server_name {names};",
+            *HttpEdge._body_size_lines(spec),
+            "",
+            *HttpEdge._proxy_location(upstream),
             "}",
             "",
         ]

@@ -1,4 +1,4 @@
-"""Parse optional ``spec.clientMaxBodySize`` (nginx size for gate TLS)."""
+"""Parse optional ``spec.clientMaxBodySize`` (nginx size for gate + router)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ _NGINX_SIZE = re.compile(r"^[1-9]\d*[kKmMgG]?$")
 
 
 class AppClientMaxBodyFields:
-    """Optional per-app ``client_max_body_size`` for the gate TLS server."""
+    """Optional per-app ``client_max_body_size`` for gate TLS and router Host."""
 
     @classmethod
     def parse(cls, spec: dict[str, Any], path: Path) -> dict[str, Optional[str]]:
