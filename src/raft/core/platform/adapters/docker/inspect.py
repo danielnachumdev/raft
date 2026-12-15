@@ -123,9 +123,7 @@ class DockerInspect:
             parts = line.strip().split()
             if len(parts) < 2:
                 continue
-            service, cid = parts[0], parts[1]
-            if service and cid:
-                by_service[service] = cid
+            by_service[parts[0]] = parts[1]
         return by_service
 
     def containers_stats(self, container_ids: List[str]) -> Dict[str, Dict[str, Any]]:
