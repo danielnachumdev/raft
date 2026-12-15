@@ -46,7 +46,7 @@ class TestDockerImagesTmp(DockerTestCase):
         assert self.docker.container_image_id("cid") == "img:tag"
 
     def test_router_network_first_or_default(self) -> None:
-        self.shell.compose.return_value = self.ok("routerid\n")
+        self.shell.compose.return_value = self.ok("raft-router routerid\n")
         self.shell.docker.return_value = self.ok("net_a\nnet_b\n")
         assert self.docker.router_network() == "net_a"
         self.shell.docker.return_value = self.ok("\n")

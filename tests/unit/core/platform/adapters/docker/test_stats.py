@@ -8,12 +8,34 @@ from tests.unit.core.platform.adapters.docker.base import DockerTestCase
 
 class TestDockerStats(DockerTestCase):
     def test_try_service_container_id(self) -> None:
-        self.shell.compose.return_value = self.ok("abc123\n")
+        self.shell.compose.return_value = self.ok("app abc123\n")
         assert self.docker.try_service_container_id("app") == "abc123"
+        self.docker.invalidate_service_cid_cache()
         self.shell.compose.return_value = self.ok("", returncode=1)
         assert self.docker.try_service_container_id("app") is None
+        self.docker.invalidate_service_cid_cache()
         self.shell.compose.return_value = self.ok("  \n")
         assert self.docker.try_service_container_id("app") is None
+
+    def test_service_cid_map_batches_and_caches(self) -> None:
+        self.shell.compose.return_value = self.ok(
+            "app abc123\nraft-gate gatecid\n"
+        )
+        assert self.docker.try_service_container_id("app") == "abc123"
+        assert self.docker.try_service_container_id("raft-gate") == "gatecid"
+        assert self.docker.service_container_id("app") == "abc123"
+        assert self.shell.compose.call_count == 1
+        self.shell.compose.assert_called_with(
+            "ps",
+            "--format",
+            "{{.Service}} {{.ID}}",
+            capture=True,
+            check=False,
+        )
+        self.docker.invalidate_service_cid_cache()
+        self.shell.compose.return_value = self.ok("app newcid\n")
+        assert self.docker.try_service_container_id("app") == "newcid"
+        assert self.shell.compose.call_count == 2
 
     def test_containers_stats_empty_and_error(self) -> None:
         assert self.docker.containers_stats([]) == {}

@@ -85,7 +85,7 @@ logging:
 # ---------------------------------------------------------------------------
 # serviceLogs:
 #   enabled: true
-#   intervalSeconds: 5            # controller shipper poll
+#   intervalSeconds: 15           # controller shipper poll
 #   timeoutSeconds: 30            # soft timeout for a stuck ship tick
 #   retentionMaxAgeDays: 14       # delete sealed archives older than this
 #   retentionMaxBytes: 52428800   # 50 MiB; max size of each active segment

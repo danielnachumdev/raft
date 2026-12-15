@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 WAKE_HTTP_PORT = 8090
 SleepFn = Callable[[float], None]
-_WAKE_POLL_SECONDS = 0.2
+_WAKE_POLL_SECONDS = 0.5
 
 
 class Scaler:

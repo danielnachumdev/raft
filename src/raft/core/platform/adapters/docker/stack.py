@@ -26,6 +26,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
         self.stack = stack
         self.sh = shell
         self._diagnostics = ComposeDiagnostics(stack, shell, self)
+        self._init_cid_cache()
 
     def compose_service_status(self) -> ComposeStatusTable:
         """One ``docker compose ps`` batch: Service / State / Health per service."""
@@ -61,6 +62,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
             action="recreate router",
             stream=True,
         )
+        self.invalidate_service_cid_cache()
 
     def redeploy_gate(self) -> None:
         logger.info("force-recreate gate (published edge ports)")
@@ -72,6 +74,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
             hint="after edge port changes in ~/.raft/host/settings.yaml",
             stream=True,
         )
+        self.invalidate_service_cid_cache()
 
     def rebuild_service(self, service: str) -> None:
         """``compose build --pull`` then recreate without a second build.
@@ -121,6 +124,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
             )
         except OperatorError as exc:
             raise self.enrich_compose_failure(exc, services=(compose_id,)) from exc
+        self.invalidate_service_cid_cache()
 
     def _drain_compose(self, compose_id: str) -> None:
         from raft.core.observe.ops.logs.hooks import ServiceLogsHooks
@@ -162,6 +166,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
             )
         except OperatorError as exc:
             raise self.enrich_compose_failure(exc, services=(service,)) from exc
+        self.invalidate_service_cid_cache()
 
     def stop_service(self, service: str) -> None:
         """Stop a service without removing it (Compose ``stop``)."""
@@ -175,6 +180,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
             )
         except OperatorError as exc:
             raise self.enrich_compose_failure(exc, services=(service,)) from exc
+        self.invalidate_service_cid_cache()
 
     def start_service(self, service: str, *, build: bool = False) -> None:
         """Start / ensure a service is up (Compose ``up -d --no-deps``).
@@ -192,6 +198,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
             )
         except OperatorError as exc:
             raise self.enrich_compose_failure(exc, services=(service,)) from exc
+        self.invalidate_service_cid_cache()
 
     def remove_container(self, name: str) -> None:
         logger.debug("remove container %s", name)
@@ -199,6 +206,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
 
         ServiceLogsHooks.before_container_remove(self.stack, name, self)
         self.sh.docker("rm", "-f", name, check=False, capture=True)
+        self.invalidate_service_cid_cache()
 
     def container_logs_since(self, name: str, *, since: str = "", **bounds) -> str:
         """Timestamped ``docker logs`` for shipper / final drain (bounded)."""

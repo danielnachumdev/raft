@@ -77,7 +77,7 @@ export type StatusPayload = {
 };
 
 /** Dashboard status poll while the tab is visible (tight bound for out-of-band apply). */
-export const STATUS_POLL_MS = 2000;
+export const STATUS_POLL_MS = 5000;
 
 /** Fixed browser tab title — never includes hostname or service name. */
 export const DASHBOARD_DOCUMENT_TITLE = "Raft";

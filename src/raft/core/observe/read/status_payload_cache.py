@@ -4,7 +4,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, Optional, Tuple
 
-# Under SPA STATUS_POLL_MS (2s) so overlapping polls share one collect.
+# Under SPA STATUS_POLL_MS (5s) so overlapping polls share one collect.
 DEFAULT_STATUS_PAYLOAD_TTL_SECONDS = 1.0
 
 
