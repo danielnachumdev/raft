@@ -56,7 +56,7 @@ class TestApplySourceOwnership(ApplyTestCase):
             path="services/demo-api/checkout",
             public_host="demo-api.test",
         )
-        with patch("raft.core.lifecycle.apply.delete.Orchestrator"):
+        with patch("raft.core.lifecycle.deploy.orchestrator.Orchestrator"):
             with patch(
                 "raft.core.lifecycle.apply.delete.DockerStack",
                 return_value=MagicMock(),

@@ -64,11 +64,15 @@ ineligible; unknown names 404 at the serve adapter.
 
 Doctor JSON is deferred for a full dashboard health view; see
 ``DoctorRead.intended_payload_shape`` and ``DoctorRead.from_results``.
+
+``DoctorRead`` is imported lazily so metrics/status leaves (alerts + dashboard
+serve) do not pull doctor → ACME material → cryptography at cold start.
 """
+
+from typing import Any
 
 from .definition import AppDefinitionRead
 from .depends import ServeDependsMap
-from .doctor import DoctorRead
 from .external_urls import ExternalUrlBuilder
 from .http_requests import HttpRequestsRead
 from .metrics import HttpMetricsRead, MetricsRead
@@ -92,3 +96,12 @@ __all__ = [
     "StatusRead",
     "StatusResourcesOverlay",
 ]
+
+
+def __getattr__(name: str) -> Any:
+    if name != "DoctorRead":
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    from .doctor import DoctorRead
+
+    globals()[name] = DoctorRead
+    return DoctorRead

@@ -213,7 +213,7 @@ class TestApplyGit(ApplyTestCase):
 
         @contextmanager
         def _ctx():
-            with patch("raft.core.lifecycle.apply.delete.Orchestrator") as orch:
+            with patch("raft.core.lifecycle.deploy.orchestrator.Orchestrator") as orch:
                 with patch(
                     "raft.core.lifecycle.apply.delete.DockerStack",
                     return_value=MagicMock(),

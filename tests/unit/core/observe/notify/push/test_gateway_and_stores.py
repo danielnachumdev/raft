@@ -97,7 +97,7 @@ class TestGatewayAndStores(RaftTestCase):
         err = WebPushException("gone")
         err.response = MagicMock(status_code=410)
         with patch(
-            "raft.core.observe.notify.push.web_push_gateway.webpush",
+            "pywebpush.webpush",
             side_effect=err,
         ):
             status = gateway.post(

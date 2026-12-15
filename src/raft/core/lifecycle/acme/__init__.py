@@ -1,15 +1,12 @@
 """ACME TLS helpers.
 
-Import public names from owning modules. Keep this ``__init__`` free of
-ensure/install/http_redirect (those pull render) so leaf imports stay acyclic.
+Keep this ``__init__`` free of eager account/material/order imports so
+``from raft.core.lifecycle.acme.paths import AcmePaths`` (and similar leaf
+imports) do not pull the ``acme`` / ``cryptography`` packages into processes
+that only need on-disk paths (dashboard serve, cert probes).
 """
 
-from .account import AcmeAccountStore, AcmeClientGateway
-from .app_store import AcmeAppState, AcmeAppStore
-from .material import AcmeCertMaterial, AcmeCertWriter
-from .order import AcmeOrderRunner
-from .paths import AcmePaths
-from .webroot import AcmeHttp01Webroot
+from typing import Any
 
 __all__ = [
     "AcmeAccountStore",
@@ -22,3 +19,27 @@ __all__ = [
     "AcmeOrderRunner",
     "AcmePaths",
 ]
+
+_LAZY = {
+    "AcmeAccountStore": (".account", "AcmeAccountStore"),
+    "AcmeClientGateway": (".account", "AcmeClientGateway"),
+    "AcmeAppState": (".app_store", "AcmeAppState"),
+    "AcmeAppStore": (".app_store", "AcmeAppStore"),
+    "AcmeCertMaterial": (".material", "AcmeCertMaterial"),
+    "AcmeCertWriter": (".material", "AcmeCertWriter"),
+    "AcmeOrderRunner": (".order", "AcmeOrderRunner"),
+    "AcmePaths": (".paths", "AcmePaths"),
+    "AcmeHttp01Webroot": (".webroot", "AcmeHttp01Webroot"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    target = _LAZY.get(name)
+    if target is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module_name, attr = target
+    from importlib import import_module
+
+    value = getattr(import_module(module_name, __name__), attr)
+    globals()[name] = value
+    return value

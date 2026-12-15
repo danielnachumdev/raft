@@ -1,16 +1,18 @@
 """Persist ordered firewall rules then render + reload gate nginx."""
 
-from typing import Any, Dict, Mapping, Optional
+from typing import TYPE_CHECKING, Any, Dict, Mapping, Optional
 
 from raft.core.core.models.firewall import FirewallDocument
 from raft.core.core.models.stack import Stack
 from raft.core.core.models.state.ops_event_store import OpsEventStore
-from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 from raft.core.lifecycle.render.firewall import FirewallEffective
 from .eligibility import FirewallEligibility
 from .from_inspection import InspectionFirewall
 from .recommendations import FirewallRecommendations
 from .store_write import FirewallDocumentWriter
+
+if TYPE_CHECKING:
+    from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 
 
 class FirewallService:
@@ -20,10 +22,10 @@ class FirewallService:
         self,
         stack: Stack,
         *,
-        orchestrator: Optional[Orchestrator] = None,
+        orchestrator: Optional["Orchestrator"] = None,
     ) -> None:
         self._stack = stack
-        self._orch = orchestrator or Orchestrator(stack)
+        self._orch = orchestrator
         self._writer = FirewallDocumentWriter(stack.root)
         self._eligibility = FirewallEligibility(stack)
         self._recommendations = FirewallRecommendations(stack.root)
@@ -32,7 +34,7 @@ class FirewallService:
     def bind_stack(self, stack: Stack) -> None:
         """Adopt a reloaded registry (serve out-of-band apply/delete)."""
         self._stack = stack
-        self._orch = Orchestrator(stack)
+        self._orch = None
         self._writer = FirewallDocumentWriter(stack.root)
         self._eligibility = FirewallEligibility(stack)
         self._recommendations = FirewallRecommendations(stack.root)
@@ -100,7 +102,15 @@ class FirewallService:
         return self.put(document.to_export())
 
     def _apply(self) -> None:
-        self._orch.render()
+        self._orchestrator().render()
+
+    def _orchestrator(self) -> "Orchestrator":
+        if self._orch is not None:
+            return self._orch
+        from raft.core.lifecycle.deploy.orchestrator import Orchestrator
+
+        self._orch = Orchestrator(self._stack)
+        return self._orch
 
     def _record_ops_event(self, result: Mapping[str, Any]) -> None:
         rules = result.get("rules")

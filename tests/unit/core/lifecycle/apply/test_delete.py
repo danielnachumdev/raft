@@ -72,7 +72,7 @@ class TestAppDelete(ApplyTestCase):
             auth = MagicMock()
             auth.is_configured.return_value = False
         with patch(
-            "raft.core.lifecycle.apply.delete.Orchestrator"
+            "raft.core.lifecycle.deploy.orchestrator.Orchestrator"
         ) as orch_cls:
             with patch(
                 "raft.core.lifecycle.apply.delete.load_stack",

@@ -3,8 +3,6 @@
 import logging
 from typing import Optional, Sequence
 
-from raft.core.lifecycle.acme.ensure import AcmeEnsure
-from raft.core.lifecycle.acme.install import AcmeGateInstall
 from ..up_scale_plan import StackUpScalePlan
 
 logger = logging.getLogger(__name__)
@@ -30,6 +28,9 @@ class ColdStackUp:
 
     def ensure_acme(self, app_names: Optional[Sequence[str]] = None) -> None:
         """Issue/renew ``tls: acme`` certs after gate is up; never fail deploy."""
+        from raft.core.lifecycle.acme.ensure import AcmeEnsure
+        from raft.core.lifecycle.acme.install import AcmeGateInstall
+
         try:
             AcmeEnsure(
                 self._support.stack,

@@ -7,10 +7,6 @@ import os
 from pathlib import Path
 from typing import Optional, Tuple
 
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-from py_vapid import Vapid
-
 from raft.core.core.config.paths.constants import HOST_SECRETS_DIR
 
 logger = logging.getLogger(__name__)
@@ -107,6 +103,11 @@ class VapidKeyStore:
 
     @staticmethod
     def _generate() -> Tuple[str, str]:
+        # cryptography / py_vapid are heavy; import only when minting keys.
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from py_vapid import Vapid
+
         vapid = Vapid()
         vapid.generate_keys()
         private = vapid.private_key

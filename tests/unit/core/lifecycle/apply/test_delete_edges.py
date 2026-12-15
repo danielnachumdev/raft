@@ -36,7 +36,7 @@ class TestAppDeleteEdges(ApplyTestCase):
         path = self._write_orphan_yaml("ghost")
         stack = Stack(root=self.tmp_path, apps=())
         docker = MagicMock()
-        with patch("raft.core.lifecycle.apply.delete.Orchestrator"):
+        with patch("raft.core.lifecycle.deploy.orchestrator.Orchestrator"):
             with patch(
                 "raft.core.lifecycle.apply.delete.load_stack",
                 return_value=stack,
@@ -68,7 +68,7 @@ class TestAppDeleteEdges(ApplyTestCase):
             self.tmp_path, "other", public_host="other.test"
         )
         docker = MagicMock()
-        with patch("raft.core.lifecycle.apply.delete.Orchestrator"):
+        with patch("raft.core.lifecycle.deploy.orchestrator.Orchestrator"):
             with patch(
                 "raft.core.lifecycle.apply.delete.DockerStack",
                 return_value=docker,
@@ -86,7 +86,7 @@ class TestAppDeleteEdges(ApplyTestCase):
             "raft.core.lifecycle.apply.delete.GitAuthManager",
             return_value=auth,
         ):
-            with patch("raft.core.lifecycle.apply.delete.Orchestrator"):
+            with patch("raft.core.lifecycle.deploy.orchestrator.Orchestrator"):
                 with patch(
                     "raft.core.lifecycle.apply.delete.load_stack",
                     return_value=load_stack(self.tmp_path),
@@ -139,7 +139,7 @@ class TestAppDeleteEdges(ApplyTestCase):
         return path
 
     def _run_delete(self, *, docker: MagicMock, auth: MagicMock) -> None:
-        with patch("raft.core.lifecycle.apply.delete.Orchestrator"):
+        with patch("raft.core.lifecycle.deploy.orchestrator.Orchestrator"):
             with patch(
                 "raft.core.lifecycle.apply.delete.load_stack",
                 return_value=load_stack(self.tmp_path),

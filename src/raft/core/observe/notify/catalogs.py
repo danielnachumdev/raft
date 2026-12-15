@@ -6,7 +6,6 @@ from typing import Optional
 from .registry import NotificationRegistry
 from .strategies.email import EmailStrategy
 from .strategies.webhook import WebhookStrategy
-from .strategies.webpush import WebPushStrategy
 from .strategies.whatsapp import WhatsAppStrategy
 
 
@@ -15,6 +14,10 @@ class NotificationCatalogs:
 
     @staticmethod
     def default(home: Optional[Path] = None) -> NotificationRegistry:
+        # WebPush imports stay inside default() so unrelated notify imports
+        # (and dashboard cold start) do not pull pywebpush/cryptography.
+        from .strategies.webpush import WebPushStrategy
+
         registry = NotificationRegistry()
         registry.register(WebhookStrategy())
         registry.register(EmailStrategy())

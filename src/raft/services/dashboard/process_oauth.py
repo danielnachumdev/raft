@@ -20,6 +20,16 @@ class DashboardOAuthProxyProcess:
     """Write cfg + spawn oauth2-proxy on loopback."""
 
     def start(self, cfg: DashboardConfig) -> subprocess.Popen:
+        self.write_config(cfg)
+        proc = subprocess.Popen(
+            ["oauth2-proxy", f"--config={_CFG}"],
+            env=os.environ.copy(),
+        )
+        self._wait_ping()
+        return proc
+
+    def write_config(self, cfg: DashboardConfig) -> Path:
+        """Validate env + write oauth2-proxy cfg (no process start)."""
         if not self._binary():
             raise OperatorError(
                 "oauth2-proxy binary missing in dashboard image.\n"
@@ -30,12 +40,7 @@ class DashboardOAuthProxyProcess:
         text = DashboardOAuthProxyCfg().render(cfg)
         _CFG.write_text(text, encoding="utf-8")
         self._log(f"wrote {_CFG}")
-        proc = subprocess.Popen(
-            ["oauth2-proxy", f"--config={_CFG}"],
-            env=os.environ.copy(),
-        )
-        self._wait_ping()
-        return proc
+        return _CFG
 
     @staticmethod
     def _require_env() -> None:

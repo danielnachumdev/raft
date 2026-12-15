@@ -1,7 +1,7 @@
 """Mutative per-service actions (up / down / redeploy / purge)."""
 
 import logging
-from typing import Any, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 from raft.core.core.errors.cta import OperatorError
 from raft.core.core.models.app import App
@@ -10,7 +10,6 @@ from raft.core.core.models.state.graph_event_store import GraphEventStore
 from raft.core.core.models.state.manual_stop_store import ManualStopStore
 from raft.core.core.models.state.scaling_store import ScalingStore
 from raft.core.lifecycle.dashboard.rbac_allowlist_sync import RbacAllowlistSync
-from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 from raft.core.observe.ops.actions.host_redeploy import HostServiceRedeploy
 from raft.core.observe.ops.actions.up_depends import UpDepends
 from raft.core.observe.ops.logs.targets import LogsTargets
@@ -18,6 +17,9 @@ from raft.core.observe.ops.purge import Purge
 from raft.core.platform.adapters.docker import DockerStack, HostOneshotGate
 from raft.core.platform.adapters.shell import Shell
 from raft.core.platform.locking import AppAndStackLocks, AppsAndStackLocks, StackLock
+
+if TYPE_CHECKING:
+    from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +31,7 @@ class ServiceActions:
         self,
         stack: Stack,
         *,
-        orchestrator: Optional[Orchestrator] = None,
+        orchestrator: Optional["Orchestrator"] = None,
         docker: Optional[DockerStack] = None,
         purge: Optional[Purge] = None,
     ) -> None:
@@ -205,10 +207,13 @@ class ServiceActions:
             return self._docker
         return DockerStack(self.stack, Shell(self.stack.root))
 
-    def _orchestrator(self) -> Orchestrator:
+    def _orchestrator(self) -> "Orchestrator":
         if self._orch is not None:
             return self._orch
-        return Orchestrator(self.stack)
+        from raft.core.lifecycle.deploy.orchestrator import Orchestrator
+
+        self._orch = Orchestrator(self.stack)
+        return self._orch
 
     def _purge_svc(self) -> Purge:
         if self._purge is not None:
