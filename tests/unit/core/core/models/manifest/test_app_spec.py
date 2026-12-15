@@ -145,6 +145,27 @@ class TestAppSpec(ManifestTestCase):
         assert [p.expose for p in c.ports] == ["http", "stream", "host"]
         assert c.readiness.type == "tcp" and c.readiness.port == "smtp"
 
+    def test_client_max_body_size_optional(self) -> None:
+        checkout = self.tmp_path / "app"
+        (checkout / ".raft").mkdir(parents=True, exist_ok=True)
+        base = (
+            "apiVersion: raft/v1\nkind: App\nmetadata:\n  name: web\nspec:\n"
+            "  publicHost: web.test\n  source: local\n  tls: origin\n"
+            "  ports:\n    - name: http\n      containerPort: 80\n      expose: http\n"
+            "  build:\n    context: .\n"
+        )
+        (checkout / ".raft" / "app.yaml").write_text(base, encoding="utf-8")
+        assert AppDocument.load_contract(checkout).client_max_body_size is None
+        (checkout / ".raft" / "app.yaml").write_text(
+            base + "  clientMaxBodySize: 5m\n", encoding="utf-8"
+        )
+        assert AppDocument.load_contract(checkout).client_max_body_size == "5m"
+        (checkout / ".raft" / "app.yaml").write_text(
+            base + "  clientMaxBodySize: nope\n", encoding="utf-8"
+        )
+        with pytest.raises(ValueError, match="nginx size"):
+            AppDocument.load_contract(checkout)
+
     def test_registry_write_delete(self) -> None:
         AppRegistry(self.tmp_path).write(REGISTRY_DOC)
         with pytest.raises(ValueError, match="already used"):

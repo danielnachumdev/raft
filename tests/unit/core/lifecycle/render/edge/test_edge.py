@@ -42,6 +42,20 @@ class TestEdgeHandlers(RaftTestCase):
             TlsEdge().contribute_app(app, spec, edge=EdgeConfig(https=None), data_home=home)
         frag = TlsEdge().contribute_app(app, spec, edge=EdgeConfig(), data_home=home)
         assert "web.conf" in frag.gate_tls
+        assert "client_max_body_size" not in frag.gate_tls["web.conf"]
+
+    def test_tls_edge_emits_client_max_body_size(self) -> None:
+        app = AppMakers.make_app("web", public_host="web.example.com")
+        home = self.tmp_path
+        spec = AppSpec(
+            ports=(PortSpec(name="http", container_port=80, expose="http"),),
+            tls="origin",
+            client_max_body_size="5m",
+        )
+        frag = TlsEdge().contribute_app(app, spec, edge=EdgeConfig(), data_home=home)
+        conf = frag.gate_tls["web.conf"]
+        assert "client_max_body_size 5m;" in conf
+        assert conf.index("server_name") < conf.index("client_max_body_size")
 
     def test_tls_acme_requires_http_and_https(self) -> None:
         app = AppMakers.make_app("web", public_host="web.example.com")

@@ -44,6 +44,8 @@ KNOWN_SPEC_KEYS = frozenset(
         "forbidden_page",
         "maintenancePage",
         "maintenance_page",
+        "clientMaxBodySize",
+        "client_max_body_size",
     }
 )
 

@@ -120,6 +120,21 @@ class TestScalingRender(RaftTestCase):
         hosted = App(name="y", public_host="y.test", source="local", path="services/y/checkout")
         assert gate.contribute_http(hosted, spec, edge=EdgeConfig(http=None)).gate_http == []
 
+    def test_contribute_tls_emits_client_max_body_size(self) -> None:
+        gate = ScalingGate()
+        app = App(name="web", public_host="web.test", source="local", path="services/web/checkout")
+        ports = (PortSpec(name="http", container_port=80, expose="http"),)
+        plain = AppSpec(ports=ports, tls="origin", scaling=ScalingSpec(1, 1, 1))
+        assert "client_max_body_size" not in gate.contribute_tls(app, plain)
+        sized = AppSpec(
+            ports=ports,
+            tls="origin",
+            scaling=ScalingSpec(1, 1, 1),
+            client_max_body_size="5m",
+        )
+        conf = gate.contribute_tls(app, sized)
+        assert "client_max_body_size 5m;" in conf
+
     def test_tls_scaling_requires_https(self) -> None:
         AppliedInventory.write_applied_app(
             self.tmp_path,

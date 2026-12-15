@@ -16,6 +16,7 @@ from .app_spec_fields import (
     AppSpecKnownKeys,
     AppTlsFields,
 )
+from .client_max_body_fields import AppClientMaxBodyFields
 from .depends_fields import DependsOnFields
 from .deployment_spec_parser import DeploymentSpecParser
 from .edge_page_fields import AppEdgePageFields
@@ -211,6 +212,7 @@ class AppDocument:
             "scaling": ScalingSpecParser.parse(spec, ports, path),
             "deployment": DeploymentSpecParser.parse(spec, path),
             **AppEdgePageFields.parse(spec, path, public_host=public_host),
+            **AppClientMaxBodyFields.parse(spec, path),
         }
 
     @staticmethod
