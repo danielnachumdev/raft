@@ -7,14 +7,11 @@ from tests.shared.nginx import NginxEmerg
 from tests.unit.core.platform.adapters.docker.base import DockerTestCase
 
 
-class _RaisingIter:
+class _RaisingStdout:
     def __init__(self, exc: BaseException) -> None:
         self._exc = exc
 
-    def __iter__(self):
-        return self
-
-    def __next__(self):
+    def readline(self) -> str:
         raise self._exc
 
 
@@ -65,7 +62,7 @@ class TestDockerComposeLogs(DockerTestCase):
 
     def test_follow_compose_logs_streams(self) -> None:
         proc = MagicMock()
-        proc.stdout = iter(["line-a\n", "line-b\n"])
+        proc.stdout = self._logs_stdout(["line-a\n", "line-b\n"])
         proc.poll.return_value = 0
         self.shell.popen.return_value = proc
         self.docker.follow_compose_logs("app", tail=20)
@@ -81,14 +78,14 @@ class TestDockerComposeLogs(DockerTestCase):
 
     def test_follow_compose_logs_swallows_keyboard_interrupt(self) -> None:
         proc = MagicMock()
-        proc.stdout = _RaisingIter(KeyboardInterrupt)
+        proc.stdout = _RaisingStdout(KeyboardInterrupt)
         proc.poll.return_value = 0
         self.shell.popen.return_value = proc
         self.docker.follow_compose_logs("app")
 
     def test_iter_follow_compose_logs_yields_lines(self) -> None:
         proc = MagicMock()
-        proc.stdout = iter(["one\n", "two\n"])
+        proc.stdout = self._logs_stdout(["one\n", "two\n"])
         proc.poll.return_value = 0
         self.shell.popen.return_value = proc
         assert list(self.docker.iter_follow_compose_logs("app", tail=5)) == [
