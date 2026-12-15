@@ -168,3 +168,24 @@ class TestFirewallCoverageExtra(RaftTestCase):
         svc = FirewallService(load_stack(self.tmp_path), orchestrator=MagicMock())
         names = [s["name"] for s in svc.services()["services"]]
         assert "worker" not in names and "any" in names
+
+    def test_lazy_orchestrator_on_apply(self) -> None:
+        stack = load_stack(self.tmp_path)
+        svc = FirewallService(stack)
+        assert svc._orch is None
+        orch = MagicMock()
+        with patch(
+            "raft.core.lifecycle.deploy.orchestrator.Orchestrator",
+            return_value=orch,
+        ):
+            svc._apply()
+        orch.render.assert_called_once()
+        assert svc._orch is orch
+
+    def test_orchestrator_reuses_injected(self) -> None:
+        stack = load_stack(self.tmp_path)
+        orch = MagicMock()
+        svc = FirewallService(stack, orchestrator=orch)
+        assert svc._orchestrator() is orch
+        svc._apply()
+        orch.render.assert_called_once()
