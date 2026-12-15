@@ -52,7 +52,7 @@ class TestReadinessExtraCoverage(RaftTestCase):
     def _assert_docker_non_digit_and_tcp(self) -> None:
         shell = MagicMock()
         docker = DockerStack(StackMakers.make_stack(self.tmp_path), shell)
-        shell.compose.return_value = MagicMock(stdout="cid\n", returncode=0)
+        shell.compose.return_value = MagicMock(stdout="raft-gate cid\n", returncode=0)
         shell.docker.return_value = MagicMock(stdout="80/tcp weird\n", returncode=0)
         assert docker.gate_published_ports() == [80]
         app = AppMakers.make_app()

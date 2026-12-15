@@ -26,6 +26,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
         self.stack = stack
         self.sh = shell
         self._diagnostics = ComposeDiagnostics(stack, shell, self)
+        self._init_cid_cache()
 
     def compose_service_status(self) -> ComposeStatusTable:
         """One ``docker compose ps`` batch: Service / State / Health per service."""
@@ -55,22 +56,18 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
     def recreate_router(self) -> None:
         logger.info("force-recreate router")
         self._drain_compose(self.stack.router)
-        CheckedCommands.run_compose(
-            self.sh,
+        self._compose_mutate(
             ("up", "-d", "--no-deps", "--force-recreate", self.stack.router),
             action="recreate router",
-            stream=True,
         )
 
     def redeploy_gate(self) -> None:
         logger.info("force-recreate gate (published edge ports)")
         self._drain_compose(self.stack.gate)
-        CheckedCommands.run_compose(
-            self.sh,
+        self._compose_mutate(
             ("up", "-d", "--no-deps", "--force-recreate", self.stack.gate),
             action="redeploy gate",
             hint="after edge port changes in ~/.raft/host/settings.yaml",
-            stream=True,
         )
 
     def rebuild_service(self, service: str) -> None:
@@ -105,22 +102,27 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
     def recreate_service(self, compose_id: str) -> None:
         """Force-recreate a compose unit from the already-built/pinned image."""
         self._drain_compose(compose_id)
+        self._compose_mutate(
+            ("up", "-d", "--no-deps", "--no-build", "--force-recreate", compose_id),
+            action=f"recreate service {compose_id}",
+            services=(compose_id,),
+        )
+
+    def _compose_mutate(
+        self,
+        args: Sequence[str],
+        *,
+        action: str,
+        services: Sequence[str] = (),
+        hint: str = "",
+    ) -> None:
         try:
             CheckedCommands.run_compose(
-                self.sh,
-                (
-                    "up",
-                    "-d",
-                    "--no-deps",
-                    "--no-build",
-                    "--force-recreate",
-                    compose_id,
-                ),
-                action=f"recreate service {compose_id}",
-                stream=True,
+                self.sh, tuple(args), action=action, hint=hint, stream=True
             )
         except OperatorError as exc:
-            raise self.enrich_compose_failure(exc, services=(compose_id,)) from exc
+            raise self.enrich_compose_failure(exc, services=services) from exc
+        self.invalidate_service_cid_cache()
 
     def _drain_compose(self, compose_id: str) -> None:
         from raft.core.observe.ops.logs.hooks import ServiceLogsHooks
@@ -153,28 +155,20 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
     def restart_service(self, service: str) -> None:
         """Restart a running service (Compose ``restart``)."""
         logger.info("compose restart %s", service)
-        try:
-            CheckedCommands.run_compose(
-                self.sh,
-                ("restart", service),
-                action=f"restart service {service}",
-                stream=True,
-            )
-        except OperatorError as exc:
-            raise self.enrich_compose_failure(exc, services=(service,)) from exc
+        self._compose_mutate(
+            ("restart", service),
+            action=f"restart service {service}",
+            services=(service,),
+        )
 
     def stop_service(self, service: str) -> None:
         """Stop a service without removing it (Compose ``stop``)."""
         logger.info("compose stop %s", service)
-        try:
-            CheckedCommands.run_compose(
-                self.sh,
-                ("stop", service),
-                action=f"stop service {service}",
-                stream=True,
-            )
-        except OperatorError as exc:
-            raise self.enrich_compose_failure(exc, services=(service,)) from exc
+        self._compose_mutate(
+            ("stop", service),
+            action=f"stop service {service}",
+            services=(service,),
+        )
 
     def start_service(self, service: str, *, build: bool = False) -> None:
         """Start / ensure a service is up (Compose ``up -d --no-deps``).
@@ -183,15 +177,11 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
         """
         flag = "--build" if build else "--no-build"
         logger.info("compose up -d --no-deps %s %s", flag, service)
-        try:
-            CheckedCommands.run_compose(
-                self.sh,
-                ("up", "-d", "--no-deps", flag, service),
-                action=f"start service {service}",
-                stream=True,
-            )
-        except OperatorError as exc:
-            raise self.enrich_compose_failure(exc, services=(service,)) from exc
+        self._compose_mutate(
+            ("up", "-d", "--no-deps", flag, service),
+            action=f"start service {service}",
+            services=(service,),
+        )
 
     def remove_container(self, name: str) -> None:
         logger.debug("remove container %s", name)
@@ -199,6 +189,7 @@ class DockerStack(DockerComposeLifecycle, DockerInspect, DockerImages, DockerEdg
 
         ServiceLogsHooks.before_container_remove(self.stack, name, self)
         self.sh.docker("rm", "-f", name, check=False, capture=True)
+        self.invalidate_service_cid_cache()
 
     def container_logs_since(self, name: str, *, since: str = "", **bounds) -> str:
         """Timestamped ``docker logs`` for shipper / final drain (bounded)."""

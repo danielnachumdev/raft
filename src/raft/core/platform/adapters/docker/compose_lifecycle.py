@@ -41,6 +41,7 @@ class DockerComposeLifecycle:
             )
         except OperatorError as exc:
             raise self.enrich_compose_failure(exc) from exc
+        self.invalidate_service_cid_cache()
 
     def stop_stack(self) -> None:
         logger.info("compose down --remove-orphans")
@@ -51,6 +52,7 @@ class DockerComposeLifecycle:
             action="bring the stack down",
             stream=True,
         )
+        self.invalidate_service_cid_cache()
         for app in self.stack.apps:
             self.remove_container(app.tmp_container)
         leftover = ComposeProjectCleanup(self.sh).remove_labeled()

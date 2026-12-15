@@ -90,7 +90,7 @@ class TestConfig(RaftTestCase):
 
     def _assert_service_logs_defaults(self, cfg) -> None:
         assert cfg.service_logs.enabled is True
-        assert cfg.service_logs.interval_seconds == 5.0
+        assert cfg.service_logs.interval_seconds == 15.0
         assert cfg.service_logs.retention_max_age_days == 14
         assert cfg.service_logs.retention_max_bytes == 50 * 1024 * 1024
         assert cfg.service_logs.include_edge is True

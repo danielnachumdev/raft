@@ -18,7 +18,7 @@ class TestDockerHealthEnrich(DockerTestCase):
         self._assert_diagnostics_compose_and_tmp()
 
     def _assert_health_unhealthy_with_log(self) -> None:
-        self.shell.compose.return_value = self.ok("cid\n")
+        self.shell.compose.return_value = self.ok("app cid\n")
         self.shell.docker.return_value = self.ok(
             '{"Status":"running","Health":{"Status":"unhealthy",'
             '"Log":[{"Output":"wget failed\\n"}]}}\n'
@@ -27,9 +27,11 @@ class TestDockerHealthEnrich(DockerTestCase):
         assert "running/unhealthy" in summary and "healthcheck:" in summary
 
     def _assert_health_absent_and_unknown(self) -> None:
+        self.docker.invalidate_service_cid_cache()
         self.shell.compose.return_value = self.ok("  \n")
         assert self.docker.service_health_summary("app") == "absent"
-        self.shell.compose.return_value = self.ok("cid\n")
+        self.docker.invalidate_service_cid_cache()
+        self.shell.compose.return_value = self.ok("app cid\n")
         self.shell.docker.return_value = self.ok(returncode=1)
         assert self.docker.service_health_summary("app") == "unknown"
         self.shell.docker.return_value = self.ok("not-json\n")
@@ -40,7 +42,7 @@ class TestDockerHealthEnrich(DockerTestCase):
     def _ps_then_logs(self):
         def compose(*args, **kwargs):
             if args[:1] == ("ps",):
-                return self.ok("cid\n")
+                return self.ok("app cid\n")
             if args[:1] == ("logs",):
                 return self.ok(NginxEmerg.host_not_found() + "\n")
             return self.ok()
@@ -123,7 +125,8 @@ class TestDockerHealthEnrich(DockerTestCase):
             assert self.docker.enrich_compose_failure(bare, services=("app",)) is bare
 
     def _assert_health_summary_edges(self) -> None:
-        self.shell.compose.return_value = self.ok("cid\n")
+        self.docker.invalidate_service_cid_cache()
+        self.shell.compose.return_value = self.ok("app cid\n")
         self.shell.docker.return_value = self.ok(
             '{"Status":"running","Health":{"Status":"unhealthy","Log":["x"]}}\n'
         )
@@ -142,8 +145,8 @@ class TestDockerHealthEnrich(DockerTestCase):
 
     def test_not_ready_services(self) -> None:
         def compose(*args, **kwargs):
-            if "app" in args:
-                return self.ok("cid\n")
+            if args[:1] == ("ps",):
+                return self.ok("app cid\n")
             return self.ok("")
 
         self.shell.compose.side_effect = compose

@@ -110,7 +110,7 @@ class TestControllerPrereq(ControllerTestCase):
         assert by_id[JobIds.INBOX_PUSH].timeout_seconds == 20.0
         assert by_id[JobIds.HEAL].schedule.interval_seconds == 15.0
         assert by_id[JobIds.METRICS].schedule.interval_seconds == 60.0
-        assert by_id[JobIds.SERVICE_LOGS].schedule.interval_seconds == 5.0
+        assert by_id[JobIds.SERVICE_LOGS].schedule.interval_seconds == 15.0
         assert by_id[JobIds.ALERTS].schedule.interval_seconds == 60.0
         assert by_id[JobIds.INBOX_PUSH].schedule.interval_seconds == 30.0
 

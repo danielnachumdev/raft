@@ -2,7 +2,9 @@
 
 import logging
 import subprocess
-from typing import Any, Dict, List, Optional
+import threading
+import time
+from typing import Any, Callable, Dict, List, Optional
 
 from raft.core.core.errors.checked import CheckedCommands
 from raft.core.core.errors.cta import OperatorError
@@ -16,6 +18,10 @@ logger = logging.getLogger(__name__)
 _STATUS_HEALTH_FMT = (
     "{{.State.Status}} " "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}"
 )
+# One batch compose ps for all service→cid pairs (avoids per-service ``ps -q``).
+_CID_PS_FORMAT = "{{.Service}} {{.ID}}"
+# Short enough for wake/heal freshness; long enough to collapse shipper churn.
+_CID_CACHE_TTL_SECONDS = 1.0
 
 
 class DockerInspect:
@@ -50,28 +56,75 @@ class DockerInspect:
                 ports.append(int(num))
         return sorted(set(ports))
 
+    def invalidate_service_cid_cache(self) -> None:
+        """Drop cached service→cid map after compose start/stop/recreate."""
+        self._init_cid_cache()
+        with self._cid_cache_lock:
+            self._cid_by_service = {}
+            self._cid_cache_expires_at = 0.0
+
     def service_container_id(self, service: str) -> str:
-        result = self.sh.compose("ps", "-q", service, capture=True, check=False)
-        if result.returncode != 0:
-            exc = subprocess.CalledProcessError(
-                result.returncode,
-                ["docker", "compose", "ps", "-q", service],
-                output=result.stdout,
-                stderr=(result.stderr or "").strip(),
-            )
-            CheckedCommands.raise_for_compose_failure(exc, action=f"inspect service {service}")
-        cid = (result.stdout or "").strip()
+        mapping = self._service_cid_map()
+        cid = mapping.get(service)
         if not cid:
             raise DomainErrors.service_not_running(service)
         return cid
 
     def try_service_container_id(self, service: str) -> Optional[str]:
         """Return the running container id for ``service``, or ``None`` if absent."""
-        result = self.sh.compose("ps", "-q", service, capture=True, check=False)
-        if result.returncode != 0:
+        try:
+            return self._service_cid_map().get(service)
+        except OperatorError:
             return None
-        cid = (result.stdout or "").strip()
-        return cid or None
+
+    def _service_cid_map(self) -> Dict[str, str]:
+        """Return service→cid for running compose services (TTL-cached batch)."""
+        self._init_cid_cache()
+        with self._cid_cache_lock:
+            now = self._cid_cache_clock()
+            if now < self._cid_cache_expires_at:
+                return self._cid_by_service
+            by_service = self._fetch_service_cid_map()
+            self._cid_by_service = by_service
+            self._cid_cache_expires_at = now + _CID_CACHE_TTL_SECONDS
+            return by_service
+
+    def _init_cid_cache(self) -> None:
+        if getattr(self, "_cid_cache_lock", None) is not None:
+            return
+        self._cid_cache_lock = threading.Lock()
+        self._cid_by_service: Dict[str, str] = {}
+        self._cid_cache_expires_at = 0.0
+        self._cid_cache_clock: Callable[[], float] = time.monotonic
+
+    def _fetch_service_cid_map(self) -> Dict[str, str]:
+        result = self.sh.compose(
+            "ps",
+            "--format",
+            _CID_PS_FORMAT,
+            capture=True,
+            check=False,
+        )
+        stdout = result.stdout or ""
+        if result.returncode != 0 and not stdout.strip():
+            exc = subprocess.CalledProcessError(
+                result.returncode,
+                ["docker", "compose", "ps", "--format", _CID_PS_FORMAT],
+                output=result.stdout,
+                stderr=(result.stderr or "").strip(),
+            )
+            CheckedCommands.raise_for_compose_failure(exc, action="inspect compose services")
+        return self._parse_service_cid_map(stdout)
+
+    @staticmethod
+    def _parse_service_cid_map(stdout: str) -> Dict[str, str]:
+        by_service: Dict[str, str] = {}
+        for line in stdout.splitlines():
+            parts = line.strip().split()
+            if len(parts) < 2:
+                continue
+            by_service[parts[0]] = parts[1]
+        return by_service
 
     def containers_stats(self, container_ids: List[str]) -> Dict[str, Dict[str, Any]]:
         """One-shot ``docker stats --no-stream`` keyed by container id."""

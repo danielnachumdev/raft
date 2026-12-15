@@ -20,7 +20,7 @@ __all__ = ["ScaleWake"]
 logger = logging.getLogger(__name__)
 
 SleepFn = Callable[[float], None]
-_WAKE_POLL_SECONDS = 0.2
+_WAKE_POLL_SECONDS = 0.5
 
 
 class ScaleWake:

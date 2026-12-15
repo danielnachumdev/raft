@@ -50,7 +50,7 @@ sibling ``host/metrics/http.jsonl`` via ``HttpMetricsRead`` (same window /
 window (``metrics.intervalSeconds``). Live updates use HTTP polling — simpler
 and durable for one FastAPI process than WebSockets. Serve status endpoints
 reload ``services/`` on each call so out-of-band apply/delete is visible on
-the next SPA poll (~2s when the tab is visible).
+the next SPA poll (~5s when the tab is visible).
 
 Serve ``GET /api/service/{name}/http-requests`` returns recent **per-request**
 rows for Host-routed Apps (``expose: http`` + ``publicHost``) via

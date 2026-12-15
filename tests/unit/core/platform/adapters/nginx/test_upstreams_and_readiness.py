@@ -22,7 +22,7 @@ class TestAdapterCoverage(RaftTestCase):
         assert (stack.upstreams_dir / "lonely-http.conf").is_file()
         shell = MagicMock()
         docker = DockerStack(stack, shell)
-        shell.compose.return_value = MagicMock(stdout="cid\n", returncode=0)
+        shell.compose.return_value = MagicMock(stdout="raft-gate cid\n", returncode=0)
         shell.docker.return_value = MagicMock(stdout="", returncode=1)
         assert docker.gate_published_ports() == []
         shell.docker.return_value = MagicMock(stdout="80/tcp\n", returncode=0)

@@ -177,7 +177,7 @@ class TestDockerLifecycle(DockerTestCase):
             self.docker.service_container_id("app")
 
     def test_service_is_ready_running_healthy_or_no_healthcheck(self) -> None:
-        self.shell.compose.return_value = self.ok("cid\n")
+        self.shell.compose.return_value = self.ok("app cid\n")
         self.shell.docker.return_value = self.ok("running healthy\n")
         assert self.docker.service_is_ready("app") is True
 
@@ -193,6 +193,7 @@ class TestDockerLifecycle(DockerTestCase):
         self.shell.docker.return_value = self.ok("", returncode=1)
         assert self.docker.service_is_ready("app") is False
 
+        self.docker.invalidate_service_cid_cache()
         self.shell.compose.return_value = self.ok("  \n")
         assert self.docker.service_is_ready("app") is False
 
@@ -201,14 +202,16 @@ class TestDockerLifecycle(DockerTestCase):
         self._test_service_runtime_and_heal_actions_p2()
 
     def _test_service_runtime_and_heal_actions_p1(self) -> None:
-        self.shell.compose.return_value = self.ok("cid\n")
+        self.shell.compose.return_value = self.ok("app cid\n")
         self.shell.docker.return_value = self.ok("running unhealthy\n")
         assert self.docker.service_runtime("app") == ("running", "unhealthy")
         self.shell.docker.return_value = self.ok("exited none\n")
         assert self.docker.service_runtime("app") == ("exited", "none")
+        self.docker.invalidate_service_cid_cache()
         self.shell.compose.return_value = self.ok("", returncode=1)
         assert self.docker.service_runtime("app") == ("missing", "none")
-        self.shell.compose.return_value = self.ok("cid\n")
+        self.docker.invalidate_service_cid_cache()
+        self.shell.compose.return_value = self.ok("app cid\n")
         self.shell.docker.return_value = self.ok("", returncode=1)
         assert self.docker.service_runtime("app") == ("missing", "none")
         self.shell.docker.return_value = self.ok("\n")
