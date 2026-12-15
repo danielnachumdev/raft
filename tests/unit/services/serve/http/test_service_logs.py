@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from typing import Iterator, List
 from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
@@ -10,13 +12,32 @@ from raft.core.core.errors.cta import OperatorError
 from raft.core.observe.ops.status.models import StatusSnapshot
 from raft.services.serve.http.app import ServeAppFactory
 from raft.services.serve.http.log_stream import LogSseStream
+from raft.services.serve.http.paths import ServePaths
 
 from tests.unit.base import RaftTestCase, AppMakers, StackMakers
 from tests.unit.core.observe.ops.status import fixtures as status_fx
 
 
+class _ClosableLines:
+    """Minimal closable follow iterator for disconnect cleanup checks."""
+
+    def __init__(self, lines: List[str]) -> None:
+        self.closed = False
+        self._lines = iter(lines)
+
+    def __iter__(self) -> "_ClosableLines":
+        return self
+
+    def __next__(self) -> str:
+        return next(self._lines)
+
+    def close(self) -> None:
+        self.closed = True
+
+
 class TestServeServiceLogs(RaftTestCase):
     def _client(self, logs) -> TestClient:
+        ServePaths.spa_assets_dir().mkdir(parents=True, exist_ok=True)
         status = MagicMock()
         status.collect.return_value = StatusSnapshot(
             host=status_fx.empty_host_status(),
@@ -90,6 +111,15 @@ class TestServeServiceLogs(RaftTestCase):
         assert body == "data: hello\n\ndata: world\n\n"
         logs.follow.assert_called_once_with("site", tail=20)
 
+    def test_api_service_logs_follow_closes_on_disconnect(self) -> None:
+        logs = MagicMock()
+        follow = _ClosableLines(["hello"])
+        logs.follow.return_value = follow
+        with self._client(logs).stream("GET", "/api/service/site/logs/follow") as resp:
+            assert resp.status_code == 200
+            assert "data: hello" in next(resp.iter_text())
+        assert follow.closed
+
     def test_api_service_logs_follow_operator_error(self) -> None:
         logs = MagicMock()
         logs.follow.side_effect = OperatorError(
@@ -99,4 +129,20 @@ class TestServeServiceLogs(RaftTestCase):
         assert response.status_code == 404
 
     def test_log_sse_stream_strips_cr(self) -> None:
-        assert list(LogSseStream.events(iter(["a\rb"]))) == ["data: ab\n\n"]
+        events = self._collect_sse(iter(["a\rb"]))
+        assert events == ["data: ab\n\n"]
+
+    def test_log_sse_stream_closes_follow(self) -> None:
+        follow = _ClosableLines(["a"])
+        assert self._collect_sse(follow) == ["data: a\n\n"]
+        assert follow.closed
+
+    def test_log_sse_stream_close_without_close_method(self) -> None:
+        assert self._collect_sse(iter(["ok"])) == ["data: ok\n\n"]
+
+    @staticmethod
+    def _collect_sse(lines: Iterator[str]) -> list[str]:
+        async def collect() -> list[str]:
+            return [event async for event in LogSseStream.events(lines)]
+
+        return asyncio.run(collect())
