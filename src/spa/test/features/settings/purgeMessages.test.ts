@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  purgeConfirmMessage,
   purgeFailureMessage,
   purgeStartedMessage,
   purgeSuccessMessage,
@@ -44,5 +45,17 @@ describe("purgeFailureMessage", () => {
       purgeFailureMessage("docker daemon unreachable"),
       "Purge failed. Try again later.",
     );
+  });
+});
+
+describe("purgeConfirmMessage", () => {
+  it("omits reclaim size when preview is unknown", () => {
+    const msg = purgeConfirmMessage();
+    assert.match(msg, /Volumes \(App data\) are not touched/);
+    assert.doesNotMatch(msg, /can be freed/);
+  });
+
+  it("includes reclaim size from purge preview", () => {
+    assert.match(purgeConfirmMessage("1.2GB"), /About 1\.2GB can be freed/);
   });
 });

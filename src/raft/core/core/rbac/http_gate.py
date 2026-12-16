@@ -31,7 +31,9 @@ class RbacHttpGate:
     def permission(self, method: str, path: str) -> Optional[str]:
         if self._skip(path):
             return None
-        if path == "/api/purge" or self._runtime_action(path):
+        if path == "/api/purge":
+            return "runtime:read" if method.upper() == "GET" else "runtime:write"
+        if self._runtime_action(path):
             return "runtime:write"
         resource = self._resource(path)
         if resource is None:

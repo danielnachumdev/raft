@@ -246,6 +246,22 @@ class TestServiceActions(RaftTestCase):
         assert actions.purge()["reclaimed_bytes"] == 1024
         purge.execute.assert_called_once()
 
+    def test_purge_preview_returns_api(self) -> None:
+        stack = StackMakers.make_stack(self.tmp_path, (AppMakers.make_app("site"),))
+        purge = MagicMock()
+        purge.preview.return_value = MagicMock(
+            as_api=MagicMock(
+                return_value={
+                    "ok": True,
+                    "action": "purge_preview",
+                    "reclaimable_bytes": 2048,
+                }
+            )
+        )
+        actions = ServiceActions(stack, purge=purge)
+        assert actions.purge_preview()["reclaimable_bytes"] == 2048
+        purge.preview.assert_called_once()
+
     def test_purge_builds_default_service(self) -> None:
         stack = StackMakers.make_stack(self.tmp_path, (AppMakers.make_app("site"),))
         actions = ServiceActions(stack)

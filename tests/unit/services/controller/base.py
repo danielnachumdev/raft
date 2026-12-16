@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 from raft.core.core.config.paths import RaftHomeBootstrap
 from raft.core.core.config.settings.types import HealingConfig
+from raft.core.platform.adapters.docker.compose_status import ComposeStatusTable
 from raft.services.controller.jobs.heal import Healer
 
 from tests.unit.base import AppliedInventory
@@ -59,6 +60,17 @@ class ControllerTestCase:
             with self.patched_locks(LOCKS_SCALE_DEPS) as idle:
                 yield wake or idle
 
+    def status_table(self, status: str, health: str) -> ComposeStatusTable:
+        """One-app ``compose ps`` table for heal tick mocks."""
+        return ComposeStatusTable.from_runtime_map({self.APP: (status, health)})
+
+    def mock_docker(self, status: str = "running", health: str = "unhealthy"):
+        docker = MagicMock()
+        docker.compose_service_status.return_value = self.status_table(
+            status, health
+        )
+        return docker
+
     def unhealthy_healer(
         self,
         tmp_path: Path,
@@ -67,6 +79,5 @@ class ControllerTestCase:
         deploy: Optional[Any] = None,
     ):
         home = self.applied_home(tmp_path)
-        docker = MagicMock()
-        docker.service_runtime.return_value = ("running", "unhealthy")
+        docker = self.mock_docker("running", "unhealthy")
         return Healer(home, cfg, docker, deploy=deploy), docker, deploy

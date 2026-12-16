@@ -27,9 +27,11 @@ export {
 } from "./status.ts";
 export {
   fetchService,
+  fetchPurgePreview,
   postPurge,
   postServiceAction,
   type ContainerDetail,
+  type PurgePreview,
   type PurgeResult,
   type ServiceAction,
   type ServiceActionResult,
