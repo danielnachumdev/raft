@@ -79,6 +79,23 @@ def collect(self, *, refresh_apps=False, include_stats=True):
 
 status_service.Status.collect = collect
 
+
+def _fake_purge_preview(self):  # noqa: ARG001 — demo stub, no Docker Engine
+    """Canned reclaim sizes so Settings → Storage screenshots work without Docker."""
+    from raft.core.observe.ops.purge.result import PurgePreview
+
+    return PurgePreview(
+        images_size_bytes=6_647_000_000,
+        images_reclaimable_bytes=2_577_000_000,
+        builder_size_bytes=6_089_000_000,
+        builder_reclaimable_bytes=5_462_000_000,
+    ).as_api()
+
+
+from raft.core.observe.ops.actions.service import ServiceActions  # noqa: E402
+
+ServiceActions.purge_preview = _fake_purge_preview  # type: ignore[method-assign]
+
 from raft.services.serve.entry import main  # noqa: E402
 
 sys.argv = ["serve"] + sys.argv[1:]
