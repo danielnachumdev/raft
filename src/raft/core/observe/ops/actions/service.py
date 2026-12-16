@@ -54,6 +54,10 @@ class ServiceActions:
         """Purge unused Docker images/build cache; same path as ``raft purge``."""
         return self._purge_svc().execute().as_api()
 
+    def purge_preview(self) -> Dict[str, Any]:
+        """Reclaimable image + build-cache sizes from ``docker system df``."""
+        return self._purge_svc().preview().as_api()
+
     def up(
         self, name: str, *, no_deps: bool = False, build: bool = False
     ) -> Dict[str, Any]:

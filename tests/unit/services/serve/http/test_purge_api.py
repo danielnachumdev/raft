@@ -1,4 +1,4 @@
-"""Serve ``POST /api/purge`` route coverage."""
+"""Serve ``GET|POST /api/purge`` route coverage."""
 
 from __future__ import annotations
 
@@ -25,6 +25,32 @@ class TestServePurgeApi(RaftTestCase):
         return TestClient(
             ServeAppFactory(stack, status=status, actions=actions).create()
         )
+
+    def test_api_purge_preview_ok(self) -> None:
+        actions = MagicMock()
+        actions.purge_preview.return_value = {
+            "ok": True,
+            "action": "purge_preview",
+            "reclaimable_bytes": 4096,
+            "reclaimable_human": "4.0KiB",
+            "images_size_bytes": 8192,
+            "images_reclaimable_bytes": 4096,
+            "images_reclaimable_human": "4.0KiB",
+            "builder_size_bytes": 0,
+            "builder_reclaimable_bytes": 0,
+            "builder_reclaimable_human": "0B",
+        }
+        response = self._client(actions).get("/api/purge")
+        assert response.status_code == 200
+        assert response.json()["reclaimable_human"] == "4.0KiB"
+        actions.purge_preview.assert_called_once_with()
+
+    def test_api_purge_preview_operator_error_is_400(self) -> None:
+        actions = MagicMock()
+        actions.purge_preview.side_effect = OperatorError("df failed")
+        response = self._client(actions).get("/api/purge")
+        assert response.status_code == 400
+        assert "df failed" in response.json()["detail"]
 
     def test_api_purge_ok(self) -> None:
         actions = MagicMock()

@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from raft.core.core.config.settings.types import HealingConfig
+from raft.core.platform.adapters.docker.compose_status import ComposeStatusTable
 from raft.services.controller.jobs.heal import Healer
 from raft.core.core.errors.cta import OperatorError
 from raft.core.core.models.state.manual_stop_store import ManualStopStore
@@ -67,8 +68,7 @@ class TestHealerDependsOn(ControllerTestCase):
     def test_depends_on_error_blocks_restart(self, tmp_path: Path) -> None:
         home = self.raft_home(tmp_path)
         AppliedInventory.write_applied_app(home, self.APP, extra={"dependsOn": ["missing"]})
-        docker = MagicMock()
-        docker.service_runtime.return_value = ("exited", "none")
+        docker = self.mock_docker("exited", "none")
         cfg = HealingConfig(enabled=True, fail_threshold=1, cooldown_seconds=0)
         with self.with_heal_locks():
             Healer(home, cfg, docker).tick(now=1.0)
@@ -119,10 +119,7 @@ class TestHealerDependsOn(ControllerTestCase):
         home = self.raft_home(tmp_path)
         AppliedInventory.write_applied_app(home, "api")
         AppliedInventory.write_applied_app(home, self.APP, extra={"dependsOn": ["api"]})
-        docker = MagicMock()
-        docker.service_runtime.side_effect = lambda sid: (
-            (api_status, api_health) if sid == "api" else ("exited", "none")
-        )
+        docker = self._dep_docker(api_status, api_health)
         cfg = HealingConfig(
             enabled=True,
             fail_threshold=1,
@@ -131,3 +128,14 @@ class TestHealerDependsOn(ControllerTestCase):
             escalate_after_restarts=1,
         )
         return home, docker, Healer(home, cfg, docker)
+
+    def _dep_docker(self, api_status: str, api_health: str) -> MagicMock:
+        """Batch compose status for tick; service_runtime for dep ensure."""
+        docker = MagicMock()
+        docker.compose_service_status.return_value = ComposeStatusTable.from_runtime_map(
+            {self.APP: ("exited", "none"), "api": (api_status, api_health)}
+        )
+        docker.service_runtime.side_effect = lambda sid: (
+            (api_status, api_health) if sid == "api" else ("exited", "none")
+        )
+        return docker

@@ -58,6 +58,20 @@ export type PurgeResult = {
   builder_bytes: number;
 };
 
+/** GET /api/purge — reclaimable sizes before purge (docker system df). */
+export type PurgePreview = {
+  ok: boolean;
+  action: "purge_preview";
+  reclaimable_bytes: number;
+  reclaimable_human: string;
+  images_size_bytes: number;
+  images_reclaimable_bytes: number;
+  images_reclaimable_human: string;
+  builder_size_bytes: number;
+  builder_reclaimable_bytes: number;
+  builder_reclaimable_human: string;
+};
+
 function serviceResourceId(name: string) {
   return resourceId("service", name);
 }
@@ -93,6 +107,15 @@ export async function postServiceAction(
   }
   appResourceCache.invalidate(serviceResourceId(name));
   return body as ServiceActionResult;
+}
+
+export async function fetchPurgePreview(): Promise<PurgePreview> {
+  const res = await apiFetch("/api/purge");
+  const body = await readJsonBody(res);
+  if (!res.ok) {
+    throw new Error(detailFromBody(body) || `purge preview failed (${res.status})`);
+  }
+  return body as PurgePreview;
 }
 
 export async function postPurge(): Promise<PurgeResult> {

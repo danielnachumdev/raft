@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Callable, Dict, Optional
 
 from raft.core.platform.adapters.docker import DockerStack
+from raft.core.platform.adapters.docker.compose_status import ComposeStatusTable
 from raft.core.core.config.settings.types import HealingConfig
 from raft.core.lifecycle.deploy.orchestrator import Orchestrator
 from raft.core.core.errors.cta import OperatorError
@@ -60,9 +61,11 @@ class Healer:
             return
         when = time.monotonic() if now is None else now
         stack = Stack.load_apps(self.home)
+        # One batch ``compose ps`` for the whole tick (not per-app inspect).
+        status_table = self.docker.compose_service_status()
         observed = False
         for app in stack.apps:
-            if self._consider(app.name, app.compose_id, when):
+            if self._consider(app.name, app.compose_id, when, status_table):
                 observed = True
         if observed:
             self._nudge_metrics()
@@ -72,11 +75,17 @@ class Healer:
             return
         self.on_needs_heal()
 
-    def _consider(self, name: str, compose_id: str, when: float) -> bool:
+    def _consider(
+        self,
+        name: str,
+        compose_id: str,
+        when: float,
+        status_table: ComposeStatusTable,
+    ) -> bool:
         if self._intentionally_stopped(name):
             self.fail_counts.pop(name, None)
             return False
-        status, health = self.docker.service_runtime(compose_id)
+        status, health = status_table.runtime(compose_id)
         if self._clear_if_healthy(name, compose_id, status, health):
             return False
         if not self.needs_heal(status, health):

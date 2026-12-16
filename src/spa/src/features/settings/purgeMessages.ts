@@ -14,3 +14,14 @@ export function purgeSuccessMessage(human: string): string {
 export function purgeFailureMessage(_detail?: string): string {
   return "Purge failed. Try again later.";
 }
+
+/** Confirm dialog body; includes preview reclaim size when known. */
+export function purgeConfirmMessage(reclaimableHuman?: string): string {
+  const base =
+    "Removes Docker images not used by any container and unused " +
+    "build cache. Images still attached to running or stopped " +
+    "containers are kept. Volumes (App data) are not touched.";
+  const reclaim = (reclaimableHuman || "").trim();
+  if (!reclaim) return base;
+  return `${base} About ${reclaim} can be freed.`;
+}

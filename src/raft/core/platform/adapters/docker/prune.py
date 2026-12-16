@@ -2,6 +2,7 @@
 
 from raft.core.core.errors.checked import CheckedCommands
 from ..shell import Shell
+from .prune_df import DockerDiskUsage, DockerSystemDf
 from .prune_reclaim import DockerPruneReclaim
 
 
@@ -14,6 +15,13 @@ class DockerPrune:
 
     def __init__(self, shell: Shell) -> None:
         self._sh = shell
+
+    def disk_usage(self) -> DockerDiskUsage:
+        """``docker system df`` snapshot (reclaimable sizes for UI preview)."""
+        result = self._sh.docker("system", "df", capture=True, check=False)
+        if result.returncode != 0:
+            return DockerDiskUsage()
+        return DockerSystemDf.parse(result.stdout or "")
 
     def unused_images(self) -> int:
         """``docker image prune -af``; return reclaimed bytes."""

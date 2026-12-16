@@ -9,6 +9,7 @@ class TestRbacHttpGate(RaftTestCase):
         gate = RbacHttpGate()
         assert gate.permission("GET", "/api/firewall") == "firewall:read"
         assert gate.permission("PUT", "/api/firewall") == "firewall:write"
+        assert gate.permission("GET", "/api/purge") == "runtime:read"
         assert gate.permission("POST", "/api/purge") == "runtime:write"
         assert (
             gate.permission("POST", "/api/service/demo-api/redeploy")

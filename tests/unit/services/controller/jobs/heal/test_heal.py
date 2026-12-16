@@ -3,8 +3,6 @@
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 from raft.core.core.config.settings.types import HealingConfig
 from raft.services.controller.jobs.heal import Healer
 from raft.core.core.models.state.manual_stop_store import ManualStopStore
@@ -28,10 +26,20 @@ class TestNeedsHeal:
 
 
 class TestHealer(ControllerTestCase):
+    def test_keeps_injected_notifier(self, tmp_path: Path) -> None:
+        notifier = MagicMock()
+        healer = Healer(
+            self.raft_home(tmp_path),
+            HealingConfig(enabled=False),
+            MagicMock(),
+            notifier=notifier,
+        )
+        assert healer.notifier is notifier
+
     def test_disabled_skips(self, tmp_path: Path) -> None:
         docker = MagicMock()
         Healer(self.raft_home(tmp_path), HealingConfig(enabled=False), docker).tick()
-        docker.service_runtime.assert_not_called()
+        docker.compose_service_status.assert_not_called()
 
     def test_counts_then_restarts_unhealthy(self, tmp_path: Path) -> None:
         cfg = HealingConfig(enabled=True, fail_threshold=2, cooldown_seconds=0, max_restarts=5)
@@ -41,11 +49,11 @@ class TestHealer(ControllerTestCase):
             docker.restart_service.assert_not_called()
             healer.tick(now=2.0)
             docker.restart_service.assert_called_once_with(self.APP)
+        assert docker.compose_service_status.call_count == 2
 
     def test_start_when_exited(self, tmp_path: Path) -> None:
         home = self.applied_home(tmp_path)
-        docker = MagicMock()
-        docker.service_runtime.return_value = ("exited", "none")
+        docker = self.mock_docker("exited", "none")
         cfg = HealingConfig(enabled=True, fail_threshold=1, cooldown_seconds=0, max_restarts=3)
         with self.with_heal_locks():
             Healer(home, cfg, docker).tick(now=1.0)
@@ -126,10 +134,9 @@ class TestHealer(ControllerTestCase):
 
     def test_clear_on_healthy(self, tmp_path: Path) -> None:
         home = self.applied_home(tmp_path)
-        docker = MagicMock()
+        docker = self.mock_docker("running", "healthy")
         cfg = HealingConfig(enabled=True, fail_threshold=3)
         healer = Healer(home, cfg, docker)
-        docker.service_runtime.return_value = ("running", "healthy")
         healer.tick(now=0.5)
         healer.fail_counts[self.APP] = 2
         healer.tick(now=1.0)
@@ -138,31 +145,28 @@ class TestHealer(ControllerTestCase):
     def test_skips_scaled_to_zero(self, tmp_path: Path) -> None:
         home = self.applied_home(tmp_path)
         ScalingStore(home).mark_scaled_to_zero(self.APP)
-        docker = MagicMock()
+        docker = self.mock_docker("exited", "none")
         Healer(home, HealingConfig(enabled=True, fail_threshold=1), docker).tick(now=1.0)
-        docker.service_runtime.assert_not_called()
+        docker.compose_service_status.assert_called_once()
         docker.start_service.assert_not_called()
 
     def test_skips_manual_stop(self, tmp_path: Path) -> None:
         home = self.applied_home(tmp_path)
         ManualStopStore(home).mark(self.APP)
-        docker = MagicMock()
+        docker = self.mock_docker("exited", "none")
         Healer(home, HealingConfig(enabled=True, fail_threshold=1), docker).tick(now=1.0)
-        docker.service_runtime.assert_not_called()
         docker.start_service.assert_not_called()
 
     def test_skips_redeploying(self, tmp_path: Path) -> None:
         home = self.applied_home(tmp_path)
         RedeployingStore(home).mark(self.APP)
-        docker = MagicMock()
+        docker = self.mock_docker("exited", "none")
         Healer(home, HealingConfig(enabled=True, fail_threshold=1), docker).tick(now=1.0)
-        docker.service_runtime.assert_not_called()
         docker.start_service.assert_not_called()
 
     def test_ignores_non_heal_status(self, tmp_path: Path) -> None:
         home = self.applied_home(tmp_path)
-        docker = MagicMock()
-        docker.service_runtime.return_value = ("restarting", "none")
+        docker = self.mock_docker("restarting", "none")
         Healer(home, HealingConfig(enabled=True, fail_threshold=1), docker).tick(now=1.0)
         docker.restart_service.assert_not_called()
         docker.start_service.assert_not_called()
@@ -186,8 +190,7 @@ class TestHealer(ControllerTestCase):
     def test_nudge_not_called_when_healthy(self, tmp_path: Path) -> None:
         nudge = MagicMock()
         home = self.applied_home(tmp_path)
-        docker = MagicMock()
-        docker.service_runtime.return_value = ("running", "healthy")
+        docker = self.mock_docker("running", "healthy")
         Healer(home, HealingConfig(enabled=True), docker, on_needs_heal=nudge).tick(
             now=1.0
         )
@@ -210,8 +213,7 @@ class TestHealer(ControllerTestCase):
         Healer(
             home,
             HealingConfig(enabled=True, fail_threshold=1),
-            MagicMock(),
+            self.mock_docker("exited", "none"),
             on_needs_heal=nudge,
         ).tick(now=1.0)
         nudge.assert_not_called()
-

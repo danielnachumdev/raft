@@ -170,6 +170,8 @@ class ServeAppFactory:
         app.post("/api/service/{name}/redeploy", dependencies=[runtime_w])(
             page.api_service_redeploy
         )
+        runtime_r = Depends(require_read("runtime"))
+        app.get("/api/purge", dependencies=[runtime_r])(page.api_purge_preview)
         app.post("/api/purge", dependencies=[runtime_w])(page.api_purge)
 
     @staticmethod

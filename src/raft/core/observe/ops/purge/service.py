@@ -9,7 +9,7 @@ from raft.core.core.models.stack import Stack
 from raft.core.core.models.state.ops_event_store import OpsEventStore
 from raft.core.core.ui import OperatorSay
 from ..status.formatters import StatusFormatters
-from .result import PurgeResult
+from .result import PurgePreview, PurgeResult
 
 
 class Purge:
@@ -28,6 +28,10 @@ class Purge:
         self.stack = stack
         self._sh = shell or Shell(stack.root)
         self._prune = docker_prune or DockerPrune(self._sh)
+
+    def preview(self) -> PurgePreview:
+        """``docker system df`` reclaimable sizes (no lock; read-only)."""
+        return PurgePreview.from_usage(self._prune.disk_usage())
 
     def run(self) -> PurgeResult:
         """Execute purge and print a human reclaim summary."""

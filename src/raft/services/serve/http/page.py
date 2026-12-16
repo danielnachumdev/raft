@@ -34,6 +34,7 @@ from .paths import ServePaths
 # GET /api/service/{name}/logs — container stdout/stderr tail (Logs.snapshot).
 # GET /api/service/{name}/logs/follow — SSE follow (Logs.follow; CLI ``-f``).
 # POST /api/service/{name}/up|down|redeploy — mutative lifecycle actions.
+# GET /api/purge — reclaimable Docker disk preview (``docker system df``).
 # POST /api/purge — unused Docker images + build cache (same as ``raft purge``).
 # GET /api/exports + */download — ServeDownloads (export registry).
 # GET / and non-API paths — compiled React SPA (deep-link fallback).
@@ -186,6 +187,13 @@ class ServePage:
             raise self._http_for_operator(exc) from exc
         code = 202 if result.get("started") else 200
         return JSONResponse(result, status_code=code)
+
+    def api_purge_preview(self) -> Dict[str, Any]:
+        """Reclaimable unused images + build cache sizes for Settings → Storage."""
+        try:
+            return self._actions.purge_preview()
+        except OperatorError as exc:
+            raise self._http_for_operator(exc) from exc
 
     def api_purge(self) -> Dict[str, Any]:
         """Purge unused Docker images/build cache; return reclaim summary."""
