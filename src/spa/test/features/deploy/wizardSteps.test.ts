@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   DEPLOY_STEPS,
   currentStep,
@@ -8,26 +7,20 @@ import {
 
 describe("currentStep", () => {
   it("walks connect → pick → deploy → done", () => {
-    assert.equal(currentStep(false, null, null), 0);
-    assert.equal(currentStep(true, null, null), 1);
-    assert.equal(currentStep(true, { full_name: "demo-org/demo-api" }, null), 2);
-    assert.equal(currentStep(true, null, { status: "running" }), 2);
-    assert.equal(
-      currentStep(true, null, { status: "succeeded" }),
-      DEPLOY_STEPS.length,
-    );
+    expect(currentStep(false, null, null)).toBe(0);
+    expect(currentStep(true, null, null)).toBe(1);
+    expect(currentStep(true, { full_name: "demo-org/demo-api" }, null)).toBe(2);
+    expect(currentStep(true, null, { status: "running" })).toBe(2);
+    expect(currentStep(true, null, { status: "succeeded" })).toBe(DEPLOY_STEPS.length);
   });
 
   it("keeps a failed deploy on the deploy step", () => {
-    assert.equal(currentStep(true, null, { status: "failed" }), 2);
+    expect(currentStep(true, null, { status: "failed" })).toBe(2);
   });
 });
 
 describe("stepState", () => {
   it("marks earlier steps done and later steps todo", () => {
-    assert.deepEqual(
-      [0, 1, 2].map((i) => stepState(i, 1)),
-      ["done", "current", "todo"],
-    );
+    expect([0, 1, 2].map((i) => stepState(i, 1))).toEqual(["done", "current", "todo"]);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   formatMetricTick,
   formatMetricValue,
@@ -12,31 +11,28 @@ import { RUNTIME_METRICS } from "../../../src/features/trends/runtimeMetrics.ts"
 
 describe("METRIC_TYPES registry", () => {
   it("exposes the shipped type ids", () => {
-    assert.deepEqual(
-      METRIC_TYPES.map((t) => t.id),
-      ["percent", "count", "duration", "bytes", "rate", "uptime"],
-    );
+    expect(METRIC_TYPES.map((t) => t.id)).toEqual(["percent", "count", "duration", "bytes", "rate", "uptime"]);
   });
 
   it("looks up type defs by id", () => {
-    assert.equal(metricType("percent").label, "Percent");
-    assert.equal(yAxisSuffix("duration"), "ms");
-    assert.equal(formatMetricValue(12.34, "duration"), "12.3 ms");
-    assert.equal(formatMetricValue(2.5, "rate"), "2.50/s");
+    expect(metricType("percent").label).toBe("Percent");
+    expect(yAxisSuffix("duration")).toBe("ms");
+    expect(formatMetricValue(12.34, "duration")).toBe("12.3 ms");
+    expect(formatMetricValue(2.5, "rate")).toBe("2.50/s");
   });
 
   it("keeps byte axis ticks short enough for one line", () => {
-    assert.equal(formatMetricTick(0, "bytes"), "0 B");
-    assert.equal(formatMetricTick(512, "bytes"), "512 B");
-    assert.equal(formatMetricTick(800_000_000, "bytes"), "763 MiB");
-    assert.equal(formatMetricTick(1.5 * 1024 ** 3, "bytes"), "1.5 GiB");
-    assert.equal(formatMetricTick(2 * 1024 ** 2, "bytes"), "2 MiB");
-    assert.equal(formatMetricTick(-2048, "bytes"), "-2 KiB");
-    assert.equal(formatMetricValue(800_000_000, "bytes"), "762.9 MiB");
+    expect(formatMetricTick(0, "bytes")).toBe("0 B");
+    expect(formatMetricTick(512, "bytes")).toBe("512 B");
+    expect(formatMetricTick(800_000_000, "bytes")).toBe("763 MiB");
+    expect(formatMetricTick(1.5 * 1024 ** 3, "bytes")).toBe("1.5 GiB");
+    expect(formatMetricTick(2 * 1024 ** 2, "bytes")).toBe("2 MiB");
+    expect(formatMetricTick(-2048, "bytes")).toBe("-2 KiB");
+    expect(formatMetricValue(800_000_000, "bytes")).toBe("762.9 MiB");
   });
 
   it("orders uniqueTypeIds by registry, not selection order", () => {
-    assert.deepEqual(uniqueTypeIds(["rate", "percent", "count"]), [
+    expect(uniqueTypeIds(["rate", "percent", "count"])).toEqual([
       "percent",
       "count",
       "rate",
@@ -48,7 +44,7 @@ describe("metric → type mapping", () => {
   it("assigns every catalog metric a registered type", () => {
     const known = new Set(METRIC_TYPES.map((t) => t.id));
     for (const m of RUNTIME_METRICS) {
-      assert.ok(known.has(m.typeId), `${m.id} has unknown type ${m.typeId}`);
+      expect(known.has(m.typeId), `${m.id} has unknown type ${m.typeId}`).toBeTruthy();
     }
   });
 
@@ -61,11 +57,7 @@ describe("metric → type mapping", () => {
       "status_4xx",
       "status_5xx",
     ]) {
-      assert.equal(
-        RUNTIME_METRICS.find((m) => m.id === id)?.typeId,
-        "count",
-        id,
-      );
+      expect(RUNTIME_METRICS.find((m) => m.id === id)?.typeId, id).toBe("count");
     }
   });
 
@@ -76,15 +68,8 @@ describe("metric → type mapping", () => {
       "duration_p95_ms",
       "duration_p99_ms",
     ]) {
-      assert.equal(
-        RUNTIME_METRICS.find((m) => m.id === id)?.typeId,
-        "duration",
-        id,
-      );
+      expect(RUNTIME_METRICS.find((m) => m.id === id)?.typeId, id).toBe("duration");
     }
-    assert.equal(
-      RUNTIME_METRICS.find((m) => m.id === "uptime_seconds")?.typeId,
-      "uptime",
-    );
+    expect(RUNTIME_METRICS.find((m) => m.id === "uptime_seconds")?.typeId).toBe("uptime");
   });
 });

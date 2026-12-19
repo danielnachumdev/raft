@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it, beforeEach } from "node:test";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearPersistedDeployJob,
   isDeployInFlight,
@@ -62,19 +61,19 @@ describe("jobPersistence", () => {
 
   it("persists and reads the job id", () => {
     persistDeployJob(job({ id: "job-1" }));
-    assert.equal(readPersistedDeployJobId(), "job-1");
+    expect(readPersistedDeployJobId()).toBe("job-1");
   });
 
   it("clears the stored job id", () => {
     persistDeployJob(job({ id: "job-2" }));
     clearPersistedDeployJob();
-    assert.equal(readPersistedDeployJobId(), null);
+    expect(readPersistedDeployJobId()).toBe(null);
   });
 
   it("detects in-flight statuses", () => {
-    assert.equal(isDeployInFlight(job({ status: "pending" })), true);
-    assert.equal(isDeployInFlight(job({ status: "running" })), true);
-    assert.equal(isDeployInFlight(job({ status: "failed" })), false);
-    assert.equal(isDeployInFlight(null), false);
+    expect(isDeployInFlight(job({ status: "pending" }))).toBe(true);
+    expect(isDeployInFlight(job({ status: "running" }))).toBe(true);
+    expect(isDeployInFlight(job({ status: "failed" }))).toBe(false);
+    expect(isDeployInFlight(null)).toBe(false);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   accountCount,
   forceOauthInstructions,
@@ -21,9 +20,8 @@ function sessionWith(
 
 describe("accountCount", () => {
   it("counts connected rows including expired", () => {
-    assert.equal(accountCount(null), 0);
-    assert.equal(
-      accountCount(
+    expect(accountCount(null)).toBe(0);
+    expect(accountCount(
         sessionWith([
           {
             id: "1",
@@ -37,9 +35,7 @@ describe("accountCount", () => {
             expires_at: 9e12,
           },
         ]),
-      ),
-      2,
-    );
+      )).toBe(2);
   });
 });
 
@@ -59,51 +55,44 @@ describe("usableAccounts", () => {
       },
     ]);
     const usable = usableAccounts(session);
-    assert.deepEqual(
-      usable.map((a) => a.login),
-      ["demo-bob"],
-    );
+    expect(usable.map((a) => a.login)).toEqual(["demo-bob"]);
   });
 
   it("returns empty when session missing", () => {
-    assert.deepEqual(usableAccounts(null), []);
+    expect(usableAccounts(null)).toEqual([]);
   });
 });
 
 describe("githubLoginHref", () => {
   it("uses plain login for first connection", () => {
-    assert.equal(githubLoginHref(), "/api/github/login");
+    expect(githubLoginHref()).toBe("/api/github/login");
   });
 
   it("uses add=1 so + can open the account-picker OAuth path", () => {
-    assert.equal(githubLoginHref({ add: true }), "/api/github/login?add=1");
+    expect(githubLoginHref({ add: true })).toBe("/api/github/login?add=1");
   });
 });
 
 describe("forceOauthInstructions", () => {
   it("detects add-service instructions query", () => {
-    assert.equal(forceOauthInstructions("?instructions=1"), true);
-    assert.equal(forceOauthInstructions("?setup=true"), true);
-    assert.equal(forceOauthInstructions(""), false);
-    assert.equal(forceOauthInstructions("?oauth_error=x"), false);
+    expect(forceOauthInstructions("?instructions=1")).toBe(true);
+    expect(forceOauthInstructions("?setup=true")).toBe(true);
+    expect(forceOauthInstructions("")).toBe(false);
+    expect(forceOauthInstructions("?oauth_error=x")).toBe(false);
   });
 });
 
 describe("shouldAutoLoginGithub", () => {
   it("never auto-logins so delete sticks across refresh", () => {
-    assert.equal(
-      shouldAutoLoginGithub({
+    expect(shouldAutoLoginGithub({
         session: sessionWith([]),
         oauthError: null,
         needsSetup: false,
-      }),
-      false,
-    );
+      })).toBe(false);
   });
 
   it("does not auto-login when accounts exist (including expired)", () => {
-    assert.equal(
-      shouldAutoLoginGithub({
+    expect(shouldAutoLoginGithub({
         session: sessionWith([
           {
             id: "1",
@@ -114,8 +103,6 @@ describe("shouldAutoLoginGithub", () => {
         ]),
         oauthError: null,
         needsSetup: false,
-      }),
-      false,
-    );
+      })).toBe(false);
   });
 });

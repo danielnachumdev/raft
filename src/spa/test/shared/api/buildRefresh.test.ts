@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { beforeEach, describe, it } from "node:test";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   BUILD_HEADER,
   buildRefreshStep,
@@ -11,26 +10,26 @@ const base = { bundle: "b1", served: "b2", attempted: null, editing: false };
 
 describe("buildRefreshStep", () => {
   it("does nothing when ids match or either is missing", () => {
-    assert.equal(buildRefreshStep({ ...base, served: "b1" }), "none");
-    assert.equal(buildRefreshStep({ ...base, bundle: null }), "none");
-    assert.equal(buildRefreshStep({ ...base, served: null }), "none");
+    expect(buildRefreshStep({ ...base, served: "b1" })).toBe("none");
+    expect(buildRefreshStep({ ...base, bundle: null })).toBe("none");
+    expect(buildRefreshStep({ ...base, served: null })).toBe("none");
   });
 
   it("reloads on a mismatch it has not reloaded for yet", () => {
-    assert.equal(buildRefreshStep(base), "reload");
-    assert.equal(buildRefreshStep({ ...base, attempted: "b0" }), "reload");
+    expect(buildRefreshStep(base)).toBe("reload");
+    expect(buildRefreshStep({ ...base, attempted: "b0" })).toBe("reload");
   });
 
   it("only notifies once this tab already reloaded for the served id", () => {
-    assert.equal(buildRefreshStep({ ...base, attempted: "b2" }), "notify");
+    expect(buildRefreshStep({ ...base, attempted: "b2" })).toBe("notify");
   });
 
   it("only notifies when the attempt cannot be recorded", () => {
-    assert.equal(buildRefreshStep({ ...base, attempted: undefined }), "notify");
+    expect(buildRefreshStep({ ...base, attempted: undefined })).toBe("notify");
   });
 
   it("defers while the operator is editing", () => {
-    assert.equal(buildRefreshStep({ ...base, editing: true }), "defer");
+    expect(buildRefreshStep({ ...base, editing: true })).toBe("defer");
   });
 });
 
@@ -66,33 +65,33 @@ describe("refreshIfStaleBuild", () => {
   it("records the served id then reloads, once per page", async () => {
     await refreshIfStaleBuild(served("b2"));
     await refreshIfStaleBuild(served("b2"));
-    assert.deepEqual(calls, ["record:b2", "reload"]);
+    expect(calls).toEqual(["record:b2", "reload"]);
   });
 
   it("ignores matching builds and responses without the header", async () => {
     await refreshIfStaleBuild(served("b1"));
     await refreshIfStaleBuild(served(null));
-    assert.deepEqual(calls, []);
+    expect(calls).toEqual([]);
   });
 
   it("leaves 401s to the sign-in redirect", async () => {
     await refreshIfStaleBuild(served("b2", 401));
-    assert.deepEqual(calls, []);
+    expect(calls).toEqual([]);
   });
 
   it("retries on a later response after deferring", async () => {
     editing = true;
     await refreshIfStaleBuild(served("b2"));
-    assert.deepEqual(calls, []);
+    expect(calls).toEqual([]);
     editing = false;
     await refreshIfStaleBuild(served("b2"));
-    assert.deepEqual(calls, ["record:b2", "reload"]);
+    expect(calls).toEqual(["record:b2", "reload"]);
   });
 
   it("notifies instead of reloading when the attempt cannot be stored", async () => {
     stored = false;
     await refreshIfStaleBuild(served("b2"));
-    assert.deepEqual(calls, ["record:b2", "notify"]);
+    expect(calls).toEqual(["record:b2", "notify"]);
   });
 
   it("notifies once after a reload already happened for this id", async () => {
@@ -103,12 +102,12 @@ describe("refreshIfStaleBuild", () => {
     });
     await refreshIfStaleBuild(served("b2"));
     await refreshIfStaleBuild(served("b2"));
-    assert.deepEqual(calls, ["notify"]);
+    expect(calls).toEqual(["notify"]);
   });
 
   it("is inert without a baked bundle id (dev / tests)", async () => {
     setBuildRefreshEffectsForTests({ notify: () => calls.push("notify") });
     await refreshIfStaleBuild(served("b2"));
-    assert.deepEqual(calls, []);
+    expect(calls).toEqual([]);
   });
 });

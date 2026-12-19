@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   ADMIN_ROLE_ID,
   ensureAdminRole,
@@ -22,10 +21,10 @@ describe("rbacDocument", () => {
       ],
       bindings: [],
     });
-    assert.equal(doc.roles[0]?.id, ADMIN_ROLE_ID);
-    assert.deepEqual(doc.roles[0]?.permissions, [WILDCARD_READ, WILDCARD_WRITE]);
-    assert.equal(doc.roles.length, 2);
-    assert.equal(doc.roles[1]?.id, "viewer");
+    expect(doc.roles[0]?.id).toBe(ADMIN_ROLE_ID);
+    expect(doc.roles[0]?.permissions).toEqual([WILDCARD_READ, WILDCARD_WRITE]);
+    expect(doc.roles.length).toBe(2);
+    expect(doc.roles[1]?.id).toBe("viewer");
   });
 
   it("refuses deleting the builtin admin role", () => {
@@ -34,9 +33,9 @@ describe("rbacDocument", () => {
       roles: [{ id: "viewer", permissions: [] }],
       bindings: [],
     }).roles;
-    assert.equal(removeRoleAt(roles, 0), roles);
-    assert.equal(removeRoleAt(roles, 1).length, 1);
-    assert.equal(isAdminRoleId("ADMIN"), true);
+    expect(removeRoleAt(roles, 0)).toBe(roles);
+    expect(removeRoleAt(roles, 1).length).toBe(1);
+    expect(isAdminRoleId("ADMIN")).toBe(true);
   });
 
   it("upsertRole updates custom roles only", () => {
@@ -49,11 +48,8 @@ describe("rbacDocument", () => {
       { id: "viewer", permissions: ["status:read", "logs:read"] },
       1,
     );
-    assert.deepEqual(next[1]?.permissions, ["status:read", "logs:read"]);
-    assert.deepEqual(
-      upsertRole(roles, { id: "hacked", permissions: [] }, 0),
-      roles,
-    );
+    expect(next[1]?.permissions).toEqual(["status:read", "logs:read"]);
+    expect(upsertRole(roles, { id: "hacked", permissions: [] }, 0)).toEqual(roles);
   });
 
   it("rbacDirty compares form and yaml baselines", () => {
@@ -63,35 +59,26 @@ describe("rbacDocument", () => {
       bindings: [],
     };
     const savedJson = JSON.stringify(draft);
-    assert.equal(
-      rbacDirty({
+    expect(rbacDirty({
         mode: "form",
         draft,
         savedJson,
         yamlText: "",
         yamlBaseline: "",
-      }),
-      false,
-    );
-    assert.equal(
-      rbacDirty({
+      })).toBe(false);
+    expect(rbacDirty({
         mode: "yaml",
         draft,
         savedJson,
         yamlText: "version: 1\n",
         yamlBaseline: "version: 1\n",
-      }),
-      false,
-    );
-    assert.equal(
-      rbacDirty({
+      })).toBe(false);
+    expect(rbacDirty({
         mode: "yaml",
         draft,
         savedJson,
         yamlText: "version: 2\n",
         yamlBaseline: "version: 1\n",
-      }),
-      true,
-    );
+      })).toBe(true);
   });
 });

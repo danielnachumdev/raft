@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, expect, it } from "vitest";
 import { appResourceCache } from "../../../src/shared/cache/index.ts";
 
 type FetchCall = { url: string; method: string };
@@ -51,26 +50,17 @@ describe("firewall + notifications cache consumers", () => {
       const fw = await import("../../../src/features/firewall/firewallApi.ts");
       const first = await fw.fetchFirewall();
       const second = await fw.fetchFirewall();
-      assert.deepEqual(first, second);
-      assert.equal(
-        calls.filter((c) => c.url === "/api/firewall" && c.method === "GET")
-          .length,
-        1,
-      );
+      expect(first).toEqual(second);
+      expect(calls.filter((c) => c.url === "/api/firewall" && c.method === "GET")
+          .length).toBe(1);
 
       await fw.fetchFirewallRecommendations();
       await fw.fetchFirewallRecommendations();
-      assert.equal(
-        calls.filter((c) => c.url.includes("recommendations")).length,
-        1,
-      );
+      expect(calls.filter((c) => c.url.includes("recommendations")).length).toBe(1);
 
       await fw.putFirewall({ version: 1, rules: [] });
       await fw.fetchFirewallRecommendations();
-      assert.equal(
-        calls.filter((c) => c.url.includes("recommendations")).length,
-        2,
-      );
+      expect(calls.filter((c) => c.url.includes("recommendations")).length).toBe(2);
     } finally {
       restore();
     }
@@ -105,23 +95,17 @@ describe("firewall + notifications cache consumers", () => {
       const api = await import("../../../src/features/notifications/notificationsApi.ts");
       await api.fetchNotificationChannels();
       await api.fetchNotificationChannels();
-      assert.equal(
-        calls.filter((c) => c.url === "/api/notifications/channels").length,
-        1,
-      );
+      expect(calls.filter((c) => c.url === "/api/notifications/channels").length).toBe(1);
 
       await api.createNotificationChannel({
         id: "pager",
         type: "webhook",
       });
       const after = await api.fetchNotificationChannels();
-      assert.equal(after.channels.length, 2);
-      assert.equal(
-        calls.filter(
+      expect(after.channels.length).toBe(2);
+      expect(calls.filter(
           (c) => c.url === "/api/notifications/channels" && c.method === "GET",
-        ).length,
-        2,
-      );
+        ).length).toBe(2);
     } finally {
       restore();
     }
@@ -160,30 +144,18 @@ describe("github + service + exports cache consumers", () => {
       await gh.fetchGithubConfig();
       await gh.fetchGithubRepos();
       await gh.fetchGithubRepos();
-      assert.equal(
-        calls.filter((c) => c.url === "/api/github/session" && c.method === "GET")
-          .length,
-        1,
-      );
-      assert.equal(
-        calls.filter((c) => c.url === "/api/github/config" && c.method === "GET")
-          .length,
-        1,
-      );
-      assert.equal(
-        calls.filter((c) => c.url === "/api/github/repos" && c.method === "GET")
-          .length,
-        1,
-      );
+      expect(calls.filter((c) => c.url === "/api/github/session" && c.method === "GET")
+          .length).toBe(1);
+      expect(calls.filter((c) => c.url === "/api/github/config" && c.method === "GET")
+          .length).toBe(1);
+      expect(calls.filter((c) => c.url === "/api/github/repos" && c.method === "GET")
+          .length).toBe(1);
 
       await gh.selectGithubAccount("acct-b");
       const repos = await gh.fetchGithubRepos();
-      assert.equal(repos[0]?.full_name, "org/acct-b");
-      assert.equal(
-        calls.filter((c) => c.url === "/api/github/repos" && c.method === "GET")
-          .length,
-        2,
-      );
+      expect(repos[0]?.full_name).toBe("org/acct-b");
+      expect(calls.filter((c) => c.url === "/api/github/repos" && c.method === "GET")
+          .length).toBe(2);
     } finally {
       restore();
     }
@@ -210,22 +182,16 @@ describe("github + service + exports cache consumers", () => {
       const svc = await import("../../../src/shared/api/service.ts");
       const first = await svc.fetchService("demo-api");
       const second = await svc.fetchService("demo-api");
-      assert.equal(first.container.status, "running");
-      assert.equal(second.container.status, "running");
-      assert.equal(
-        calls.filter((c) => c.url === "/api/service/demo-api" && c.method === "GET")
-          .length,
-        1,
-      );
+      expect(first.container.status).toBe("running");
+      expect(second.container.status).toBe("running");
+      expect(calls.filter((c) => c.url === "/api/service/demo-api" && c.method === "GET")
+          .length).toBe(1);
 
       await svc.postServiceAction("demo-api", "down");
       const after = await svc.fetchService("demo-api");
-      assert.equal(after.container.status, "exited");
-      assert.equal(
-        calls.filter((c) => c.url === "/api/service/demo-api" && c.method === "GET")
-          .length,
-        2,
-      );
+      expect(after.container.status).toBe("exited");
+      expect(calls.filter((c) => c.url === "/api/service/demo-api" && c.method === "GET")
+          .length).toBe(2);
     } finally {
       restore();
     }
@@ -246,8 +212,8 @@ describe("github + service + exports cache consumers", () => {
       const catalog = await import("../../../src/shared/export/catalog.ts");
       const first = await catalog.loadExportCatalog();
       const second = await catalog.loadExportCatalog();
-      assert.deepEqual(first, second);
-      assert.equal(calls.filter((c) => c.url === "/api/exports").length, 1);
+      expect(first).toEqual(second);
+      expect(calls.filter((c) => c.url === "/api/exports").length).toBe(1);
     } finally {
       restore();
     }

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   canSendTest,
   coerceFieldValue,
@@ -49,27 +48,24 @@ const whatsapp = {
 
 describe("isEmptyStrategyCatalog", () => {
   it("is true for an empty strategies list", () => {
-    assert.equal(isEmptyStrategyCatalog([]), true);
+    expect(isEmptyStrategyCatalog([])).toBe(true);
   });
 
   it("is false when a type is registered", () => {
-    assert.equal(isEmptyStrategyCatalog([{ type_id: "webhook" }]), false);
+    expect(isEmptyStrategyCatalog([{ type_id: "webhook" }])).toBe(false);
   });
 });
 
 describe("strategyTypeIds / label / fields", () => {
   it("maps catalog entries without inventing types", () => {
-    assert.deepEqual(
-      strategyTypeIds([{ type_id: "webhook" }, { type_id: "email" }]),
-      ["webhook", "email"],
-    );
+    expect(strategyTypeIds([{ type_id: "webhook" }, { type_id: "email" }])).toEqual(["webhook", "email"]);
   });
 
   it("uses catalog labels and fields when present", () => {
-    assert.equal(strategyLabel([whatsapp], "whatsapp"), "WhatsApp (GREEN-API)");
-    assert.equal(strategyLabel([{ type_id: "x" }], "x"), "x");
-    assert.equal(strategyFields([whatsapp], "whatsapp").length, 4);
-    assert.deepEqual(strategyFields([{ type_id: "x" }], "x"), []);
+    expect(strategyLabel([whatsapp], "whatsapp")).toBe("WhatsApp (GREEN-API)");
+    expect(strategyLabel([{ type_id: "x" }], "x")).toBe("x");
+    expect(strategyFields([whatsapp], "whatsapp").length).toBe(4);
+    expect(strategyFields([{ type_id: "x" }], "x")).toEqual([]);
   });
 });
 
@@ -77,16 +73,16 @@ describe("settings JSON", () => {
   it("formats and parses an opaque object", () => {
     const settings = { url: "https://hooks.example.invalid/x", token: SECRET_MASK };
     const text = formatSettingsJson(settings);
-    assert.match(text, /hooks\.example\.invalid/);
-    assert.deepEqual(parseSettingsJson(text), settings);
+    expect(text).toMatch(/hooks\.example\.invalid/);
+    expect(parseSettingsJson(text)).toEqual(settings);
   });
 
   it("treats blank settings text as empty object", () => {
-    assert.deepEqual(parseSettingsJson("  "), {});
+    expect(parseSettingsJson("  ")).toEqual({});
   });
 
   it("rejects non-object JSON", () => {
-    assert.throws(() => parseSettingsJson("[]"), /JSON object/);
+    expect(() => parseSettingsJson("[]")).toThrow(/JSON object/);
   });
 });
 
@@ -98,7 +94,7 @@ describe("typed field state", () => {
       timeoutSeconds: "10",
       allowInsecureHttp: "true",
     });
-    assert.deepEqual(settings, {
+    expect(settings).toEqual({
       apiUrl: "https://api.green-api.com",
       apiTokenInstance: SECRET_MASK,
       timeoutSeconds: 10,
@@ -109,37 +105,31 @@ describe("typed field state", () => {
       apiTokenInstance: SECRET_MASK,
       allowInsecureHttp: true,
     });
-    assert.equal(seeded.apiTokenInstance, SECRET_MASK);
-    assert.equal(seeded.allowInsecureHttp, "true");
-    assert.equal(seeded.timeoutSeconds, "");
+    expect(seeded.apiTokenInstance).toBe(SECRET_MASK);
+    expect(seeded.allowInsecureHttp).toBe("true");
+    expect(seeded.timeoutSeconds).toBe("");
   });
 
   it("rejects non-numeric number fields", () => {
-    assert.throws(() => coerceFieldValue("number", "x"), /numeric/);
+    expect(() => coerceFieldValue("number", "x")).toThrow(/numeric/);
   });
 });
 
 describe("canSendTest / sendTestDisabledReason", () => {
   it("allows send-test when the type is in the catalog", () => {
-    assert.equal(canSendTest([{ type_id: "webhook" }], "webhook"), true);
-    assert.match(
-      sendTestDisabledReason([{ type_id: "email" }], "webhook"),
-      /not in the strategy catalog/i,
-    );
+    expect(canSendTest([{ type_id: "webhook" }], "webhook")).toBe(true);
+    expect(sendTestDisabledReason([{ type_id: "email" }], "webhook")).toMatch(/not in the strategy catalog/i);
   });
 
   it("rejects empty type and empty catalog", () => {
-    assert.equal(canSendTest([{ type_id: "webhook" }], ""), false);
-    assert.match(
-      sendTestDisabledReason([], "webhook"),
-      /No notification strategies/i,
-    );
+    expect(canSendTest([{ type_id: "webhook" }], "")).toBe(false);
+    expect(sendTestDisabledReason([], "webhook")).toMatch(/No notification strategies/i);
   });
 });
 
 describe("isSecretMask", () => {
   it("detects the redaction mask only", () => {
-    assert.equal(isSecretMask(SECRET_MASK), true);
-    assert.equal(isSecretMask("cleartext"), false);
+    expect(isSecretMask(SECRET_MASK)).toBe(true);
+    expect(isSecretMask("cleartext")).toBe(false);
   });
 });

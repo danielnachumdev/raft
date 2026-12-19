@@ -34,6 +34,7 @@ Top-bar IA: primary nav is **Monitor** only (Status, Events). Settings live unde
 ```bash
 cd src/spa
 npm ci
+npm test
 npm run dev # Vite on :5173; proxies /api → raft serve :8787
 ```
 

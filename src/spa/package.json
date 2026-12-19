@@ -9,7 +9,8 @@
     "build": "tsc -b && vite build && touch ../raft/core/platform/share/serve/spa/.gitkeep",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test --experimental-strip-types $(find test -name '*.test.ts')"
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "html-to-image": "^1.11.13",
@@ -30,7 +31,8 @@
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.2",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "react-is": "^19.2.8"

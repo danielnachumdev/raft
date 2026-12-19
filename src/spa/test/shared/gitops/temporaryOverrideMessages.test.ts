@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   TEMPORARY_OVERRIDE_TITLE,
   temporaryOverrideLead,
@@ -15,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 describe("temporaryOverrideMessages", () => {
   it("keeps temporary-change copy free of paths and sync how-to", () => {
-    assert.equal(TEMPORARY_OVERRIDE_TITLE, "Temporary changes");
+    expect(TEMPORARY_OVERRIDE_TITLE).toBe("Temporary changes");
     for (const doc of [
       "settings.yaml",
       "firewall.yaml",
@@ -24,24 +23,24 @@ describe("temporaryOverrideMessages", () => {
       "rbac.yaml",
     ] as const) {
       const lead = temporaryOverrideLead(doc);
-      assert.match(lead, /this host only/i);
-      assert.doesNotMatch(lead, /host\//);
-      assert.doesNotMatch(lead, /GitOps/);
-      assert.doesNotMatch(lead, /\.yaml/);
+      expect(lead).toMatch(/this host only/i);
+      expect(lead).not.toMatch(/host\//);
+      expect(lead).not.toMatch(/GitOps/);
+      expect(lead).not.toMatch(/\.yaml/);
       const saved = temporaryOverrideSavedMessage(doc);
-      assert.match(saved, /Saved/i);
-      assert.doesNotMatch(saved, /host\//);
-      assert.doesNotMatch(saved, /GitOps/);
+      expect(saved).toMatch(/Saved/i);
+      expect(saved).not.toMatch(/host\//);
+      expect(saved).not.toMatch(/GitOps/);
     }
-    assert.equal(unsavedTemporaryOverrideMessage(), "Unsaved changes");
+    expect(unsavedTemporaryOverrideMessage()).toBe("Unsaved changes");
   });
 
   it("tip dismiss is a short status with no config keys", () => {
     const msg = temporaryTipsDismissMessage("firewall.yaml");
-    assert.match(msg, /Tip dismissed/i);
-    assert.doesNotMatch(msg, /disable_tips/);
-    assert.doesNotMatch(msg, /host\//);
-    assert.doesNotMatch(msg, /GitOps/);
+    expect(msg).toMatch(/Tip dismissed/i);
+    expect(msg).not.toMatch(/disable_tips/);
+    expect(msg).not.toMatch(/host\//);
+    expect(msg).not.toMatch(/GitOps/);
   });
 });
 
@@ -52,10 +51,10 @@ describe("temporary-override wiring", () => {
       join(root, "src/features/settings/useSettingsEditor.ts"),
       "utf8",
     );
-    assert.match(page, /TemporaryOverrideBanner/);
-    assert.match(page, /doc="settings\.yaml"/);
-    assert.match(page, /unsavedTemporaryOverrideMessage/);
-    assert.match(editor, /temporaryOverrideSavedMessage\("settings\.yaml"\)/);
+    expect(page).toMatch(/TemporaryOverrideBanner/);
+    expect(page).toMatch(/doc="settings\.yaml"/);
+    expect(page).toMatch(/unsavedTemporaryOverrideMessage/);
+    expect(editor).toMatch(/temporaryOverrideSavedMessage\("settings\.yaml"\)/);
   });
 
   it("firewall, alerts, and notifications share the banner + save warning", () => {
@@ -71,14 +70,14 @@ describe("temporary-override wiring", () => {
       join(root, "src/features/notifications/NotificationsSettingsPage.tsx"),
       "utf8",
     );
-    assert.match(firewall, /TemporaryOverrideBanner/);
-    assert.doesNotMatch(firewall, /DisableTipsCopyHint/);
-    assert.match(firewall, /firewall\.yaml/);
-    assert.match(alerts, /TemporaryOverrideBanner/);
-    assert.doesNotMatch(alerts, /DisableTipsCopyHint/);
-    assert.match(alerts, /alerts\.yaml/);
-    assert.match(notifications, /TemporaryOverrideBanner/);
-    assert.match(notifications, /notifications\.yaml/);
+    expect(firewall).toMatch(/TemporaryOverrideBanner/);
+    expect(firewall).not.toMatch(/DisableTipsCopyHint/);
+    expect(firewall).toMatch(/firewall\.yaml/);
+    expect(alerts).toMatch(/TemporaryOverrideBanner/);
+    expect(alerts).not.toMatch(/DisableTipsCopyHint/);
+    expect(alerts).toMatch(/alerts\.yaml/);
+    expect(notifications).toMatch(/TemporaryOverrideBanner/);
+    expect(notifications).toMatch(/notifications\.yaml/);
   });
 
   it("rbac keeps the page-level banner and override save copy", () => {
@@ -90,10 +89,10 @@ describe("temporary-override wiring", () => {
       join(root, "src/features/rbac/useRbacEditor.ts"),
       "utf8",
     );
-    assert.match(page, /TemporaryOverrideBanner/);
-    assert.match(page, /doc="rbac\.yaml"/);
-    assert.match(page, /unsavedTemporaryOverrideMessage/);
-    assert.match(editor, /temporaryOverrideSavedMessage\("rbac\.yaml"\)/);
+    expect(page).toMatch(/TemporaryOverrideBanner/);
+    expect(page).toMatch(/doc="rbac\.yaml"/);
+    expect(page).toMatch(/unsavedTemporaryOverrideMessage/);
+    expect(editor).toMatch(/temporaryOverrideSavedMessage\("rbac\.yaml"\)/);
   });
 
   it("inspection firewall apply/remove warn temporary override", () => {
@@ -101,8 +100,8 @@ describe("temporary-override wiring", () => {
       join(root, "src/features/service/httpRequests/InspectionFirewallActions.tsx"),
       "utf8",
     );
-    assert.match(src, /temporaryOverrideSavedMessage\("firewall\.yaml"\)/);
-    assert.doesNotMatch(src, /toast\.good\(/);
+    expect(src).toMatch(/temporaryOverrideSavedMessage\("firewall\.yaml"\)/);
+    expect(src).not.toMatch(/toast\.good\(/);
   });
 
   it("GitHub OAuth setup warns temporary override on settings.yaml", () => {
@@ -110,8 +109,8 @@ describe("temporary-override wiring", () => {
       join(root, "src/features/deploy/oauth/OauthSetupPanel.tsx"),
       "utf8",
     );
-    assert.match(src, /TemporaryOverrideBanner/);
-    assert.match(src, /doc="settings\.yaml"/);
-    assert.match(src, /temporaryOverrideSavedMessage\("settings\.yaml"\)/);
+    expect(src).toMatch(/TemporaryOverrideBanner/);
+    expect(src).toMatch(/doc="settings\.yaml"/);
+    expect(src).toMatch(/temporaryOverrideSavedMessage\("settings\.yaml"\)/);
   });
 });

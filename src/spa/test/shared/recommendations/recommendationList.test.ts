@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { RecommendationItem } from "../../../src/shared/recommendations/types.ts";
 
 describe("recommendation item shape", () => {
@@ -10,7 +9,7 @@ describe("recommendation item shape", () => {
       summary: "Watch control.container_status for every App (target *).",
       kind: "state",
     };
-    assert.equal(item.id, "any-service-oom");
-    assert.match(item.title, /OOM/);
+    expect(item.id).toBe("any-service-oom");
+    expect(item.title).toMatch(/OOM/);
   });
 });

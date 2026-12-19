@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 
 const spa = join(dirname(fileURLToPath(import.meta.url)), "../../../src");
 
@@ -11,10 +10,10 @@ describe("settings hub cohesion", () => {
     const shell = readFileSync(join(spa, "app/AppShell.tsx"), "utf8");
     const css = readFileSync(join(spa, "app/AppShell.css"), "utf8");
     const tokens = readFileSync(join(spa, "styles/tokens.css"), "utf8");
-    assert.match(shell, /dataset\.settingsHub/);
-    assert.match(css, /body\[data-settings-hub\]/);
-    assert.match(tokens, /--settings-subnav-height/);
-    assert.match(tokens, /--topbar-brand-height/);
+    expect(shell).toMatch(/dataset\.settingsHub/);
+    expect(css).toMatch(/body\[data-settings-hub\]/);
+    expect(tokens).toMatch(/--settings-subnav-height/);
+    expect(tokens).toMatch(/--topbar-brand-height/);
   });
 
   it("keeps draft Save on SaveBar only for General / RBAC / Firewall", () => {
@@ -30,14 +29,14 @@ describe("settings hub cohesion", () => {
       join(spa, "features/firewall/FirewallPanel.tsx"),
       "utf8",
     );
-    assert.match(settings, /title="General"/);
-    assert.match(settings, /settings-save-bar/);
-    assert.doesNotMatch(settings, /id="settings-save"/);
-    assert.match(rbac, /rbac-save-bar/);
-    assert.doesNotMatch(rbac, /id="rbac-save"/);
-    assert.match(rbac, /SettingsFormSkeleton/);
-    assert.doesNotMatch(firewall, /id="firewall-save"/);
-    assert.match(firewall, /firewall-dirty/);
+    expect(settings).toMatch(/title="General"/);
+    expect(settings).toMatch(/settings-save-bar/);
+    expect(settings).not.toMatch(/id="settings-save"/);
+    expect(rbac).toMatch(/rbac-save-bar/);
+    expect(rbac).not.toMatch(/id="rbac-save"/);
+    expect(rbac).toMatch(/SettingsFormSkeleton/);
+    expect(firewall).not.toMatch(/id="firewall-save"/);
+    expect(firewall).toMatch(/firewall-dirty/);
   });
 
   it("shares ModeSwitch for form/YAML editors", () => {
@@ -50,8 +49,8 @@ describe("settings hub cohesion", () => {
       join(spa, "features/rbac/RbacSettingsPage.tsx"),
       "utf8",
     );
-    assert.match(mode, /export function ModeSwitch/);
-    assert.match(settings, /from "..\/..\/shared\/chrome\/ModeSwitch"/);
-    assert.match(rbac, /from "..\/..\/shared\/chrome\/ModeSwitch"/);
+    expect(mode).toMatch(/export function ModeSwitch/);
+    expect(settings).toMatch(/from "..\/..\/shared\/chrome\/ModeSwitch"/);
+    expect(rbac).toMatch(/from "..\/..\/shared\/chrome\/ModeSwitch"/);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   captureElementPng,
   GRAPH_PNG_PIXEL_RATIO,
@@ -15,8 +14,8 @@ describe("captureElementPng", () => {
         return "data:image/png;base64,AAA";
       },
     });
-    assert.equal(seen.ratio, GRAPH_PNG_PIXEL_RATIO);
-    assert.equal(dataUrl, "data:image/png;base64,AAA");
+    expect(seen.ratio).toBe(GRAPH_PNG_PIXEL_RATIO);
+    expect(dataUrl).toBe("data:image/png;base64,AAA");
   });
 
   it("honors an explicit pixelRatio", async () => {
@@ -28,6 +27,6 @@ describe("captureElementPng", () => {
         return "data:image/png;base64,BBB";
       },
     });
-    assert.equal(ratio, 2);
+    expect(ratio).toBe(2);
   });
 });

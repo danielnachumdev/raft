@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   purgeConfirmMessage,
   purgeFailureMessage,
@@ -10,52 +9,37 @@ import {
 describe("purgeStartedMessage", () => {
   it("signals background start without reclaim details", () => {
     const msg = purgeStartedMessage();
-    assert.match(msg, /started/i);
-    assert.match(msg, /background/i);
+    expect(msg).toMatch(/started/i);
+    expect(msg).toMatch(/background/i);
   });
 });
 
 describe("purgeSuccessMessage", () => {
   it("reports reclaim when Docker returns a size", () => {
-    assert.equal(
-      purgeSuccessMessage("1.2GB"),
-      "Purge finished — reclaimed 1.2GB.",
-    );
+    expect(purgeSuccessMessage("1.2GB")).toBe("Purge finished — reclaimed 1.2GB.");
   });
 
   it("handles empty reclaim summaries", () => {
-    assert.equal(
-      purgeSuccessMessage("0B"),
-      "Purge finished — nothing to reclaim (0B).",
-    );
-    assert.equal(
-      purgeSuccessMessage("-"),
-      "Purge finished — nothing to reclaim (0B).",
-    );
-    assert.equal(
-      purgeSuccessMessage(""),
-      "Purge finished — nothing to reclaim (0B).",
-    );
+    expect(purgeSuccessMessage("0B")).toBe("Purge finished — nothing to reclaim (0B).");
+    expect(purgeSuccessMessage("-")).toBe("Purge finished — nothing to reclaim (0B).");
+    expect(purgeSuccessMessage("")).toBe("Purge finished — nothing to reclaim (0B).");
   });
 });
 
 describe("purgeFailureMessage", () => {
   it("returns a generic failure without backend detail", () => {
-    assert.equal(
-      purgeFailureMessage("docker daemon unreachable"),
-      "Purge failed. Try again later.",
-    );
+    expect(purgeFailureMessage("docker daemon unreachable")).toBe("Purge failed. Try again later.");
   });
 });
 
 describe("purgeConfirmMessage", () => {
   it("omits reclaim size when preview is unknown", () => {
     const msg = purgeConfirmMessage();
-    assert.match(msg, /Volumes \(App data\) are not touched/);
-    assert.doesNotMatch(msg, /can be freed/);
+    expect(msg).toMatch(/Volumes \(App data\) are not touched/);
+    expect(msg).not.toMatch(/can be freed/);
   });
 
   it("includes reclaim size from purge preview", () => {
-    assert.match(purgeConfirmMessage("1.2GB"), /About 1\.2GB can be freed/);
+    expect(purgeConfirmMessage("1.2GB")).toMatch(/About 1\.2GB can be freed/);
   });
 });

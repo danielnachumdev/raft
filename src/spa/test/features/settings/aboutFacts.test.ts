@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { aboutFactRows } from "../../../src/features/settings/aboutFacts.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -30,23 +29,23 @@ describe("aboutFactRows", () => {
       { package: "0.12.0", line: "raft 0.12.0", label: "0.12.0" },
     );
     const byLabel = Object.fromEntries(rows.map((r) => [r.label, r.value]));
-    assert.equal(byLabel["raft version"], "raft 0.12.0");
+    expect(byLabel["raft version"]).toBe("raft 0.12.0");
     const versionRow = rows.find((r) => r.label === "raft version");
-    assert.equal(versionRow?.href, undefined);
-    assert.equal(byLabel.Hostname, "demo-host");
-    assert.equal(byLabel.FQDN, "demo-host.example.test");
-    assert.equal(byLabel.CPUs, "4");
-    assert.equal(byLabel["Load average"], "0.82 / 0.71 / 0.66");
-    assert.match(byLabel.Memory, /4\.0 GiB \/ 8\.0 GiB/);
-    assert.match(byLabel.Disk, /40\.0 GiB \/ 100 GiB/);
-    assert.equal(byLabel.Uptime, "1h 1m");
+    expect(versionRow?.href).toBe(undefined);
+    expect(byLabel.Hostname).toBe("demo-host");
+    expect(byLabel.FQDN).toBe("demo-host.example.test");
+    expect(byLabel.CPUs).toBe("4");
+    expect(byLabel["Load average"]).toBe("0.82 / 0.71 / 0.66");
+    expect(byLabel.Memory).toMatch(/4\.0 GiB \/ 8\.0 GiB/);
+    expect(byLabel.Disk).toMatch(/40\.0 GiB \/ 100 GiB/);
+    expect(byLabel.Uptime).toBe("1h 1m");
   });
 
   it("omits FQDN when missing or identical to hostname", () => {
     const same = aboutFactRows({ hostname: "demo-host", fqdn: "demo-host" }, undefined);
-    assert.ok(!same.some((r) => r.label === "FQDN"));
+    expect(!same.some((r) => r.label === "FQDN")).toBeTruthy();
     const missing = aboutFactRows({ hostname: "demo-host" }, undefined);
-    assert.ok(!missing.some((r) => r.label === "FQDN"));
+    expect(!missing.some((r) => r.label === "FQDN")).toBeTruthy();
   });
 
   it("attaches a GitHub commit href for git-ref installs", () => {
@@ -62,8 +61,8 @@ describe("aboutFactRows", () => {
       },
     );
     const versionRow = rows.find((r) => r.label === "raft version");
-    assert.equal(versionRow?.href, href);
-    assert.equal(versionRow?.value, "raft main@398e4ea");
+    expect(versionRow?.href).toBe(href);
+    expect(versionRow?.value).toBe("raft main@398e4ea");
   });
 });
 
@@ -78,10 +77,10 @@ describe("Settings → About wiring", () => {
       join(root, "src/features/settings/sections/AboutSection.tsx"),
       "utf8",
     );
-    assert.match(layout, /id: "settings-about"/);
-    assert.match(page, /AboutSection/);
-    assert.match(section, /id="settings-about"/);
-    assert.match(section, /Read-only/);
-    assert.match(section, /aboutFactRows/);
+    expect(layout).toMatch(/id: "settings-about"/);
+    expect(page).toMatch(/AboutSection/);
+    expect(section).toMatch(/id="settings-about"/);
+    expect(section).toMatch(/Read-only/);
+    expect(section).toMatch(/aboutFactRows/);
   });
 });

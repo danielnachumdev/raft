@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   showSkeleton,
   surfaceLoadState,
@@ -7,24 +6,24 @@ import {
 
 describe("surfaceLoadState", () => {
   it("is idle when not fetching", () => {
-    assert.equal(surfaceLoadState(false, false), "idle");
-    assert.equal(surfaceLoadState(false, true), "idle");
+    expect(surfaceLoadState(false, false)).toBe("idle");
+    expect(surfaceLoadState(false, true)).toBe("idle");
   });
 
   it("is cold when fetching with no prior data", () => {
-    assert.equal(surfaceLoadState(true, false), "cold");
+    expect(surfaceLoadState(true, false)).toBe("cold");
   });
 
   it("is refresh when fetching with prior data on screen", () => {
-    assert.equal(surfaceLoadState(true, true), "refresh");
+    expect(surfaceLoadState(true, true)).toBe("refresh");
   });
 });
 
 describe("showSkeleton", () => {
   it("only shows skeleton on cold load", () => {
-    assert.equal(showSkeleton(true, false), true);
-    assert.equal(showSkeleton(true, true), false);
-    assert.equal(showSkeleton(false, false), false);
-    assert.equal(showSkeleton(false, true), false);
+    expect(showSkeleton(true, false)).toBe(true);
+    expect(showSkeleton(true, true)).toBe(false);
+    expect(showSkeleton(false, false)).toBe(false);
+    expect(showSkeleton(false, true)).toBe(false);
   });
 });

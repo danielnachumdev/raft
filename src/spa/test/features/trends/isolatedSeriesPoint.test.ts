@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   isIsolatedSeriesPoint,
   isNumericPoint,
@@ -8,12 +7,12 @@ import {
 
 describe("isNumericPoint", () => {
   it("accepts finite numbers only", () => {
-    assert.equal(isNumericPoint(0), true);
-    assert.equal(isNumericPoint(1.5), true);
-    assert.equal(isNumericPoint(null), false);
-    assert.equal(isNumericPoint(undefined), false);
-    assert.equal(isNumericPoint(Number.NaN), false);
-    assert.equal(isNumericPoint("1"), false);
+    expect(isNumericPoint(0)).toBe(true);
+    expect(isNumericPoint(1.5)).toBe(true);
+    expect(isNumericPoint(null)).toBe(false);
+    expect(isNumericPoint(undefined)).toBe(false);
+    expect(isNumericPoint(Number.NaN)).toBe(false);
+    expect(isNumericPoint("1")).toBe(false);
   });
 });
 
@@ -22,14 +21,14 @@ describe("isIsolatedSeriesPoint", () => {
 
   it("is true for a lone numeric sample", () => {
     const rows = [{ [key]: 3 }];
-    assert.equal(isIsolatedSeriesPoint(rows, key, 0), true);
+    expect(isIsolatedSeriesPoint(rows, key, 0)).toBe(true);
   });
 
   it("is false when either neighbor is numeric", () => {
     const rows = [{ [key]: 1 }, { [key]: 2 }, { [key]: 3 }];
-    assert.equal(isIsolatedSeriesPoint(rows, key, 0), false);
-    assert.equal(isIsolatedSeriesPoint(rows, key, 1), false);
-    assert.equal(isIsolatedSeriesPoint(rows, key, 2), false);
+    expect(isIsolatedSeriesPoint(rows, key, 0)).toBe(false);
+    expect(isIsolatedSeriesPoint(rows, key, 1)).toBe(false);
+    expect(isIsolatedSeriesPoint(rows, key, 2)).toBe(false);
   });
 
   it("treats null gaps as isolating siblings", () => {
@@ -41,11 +40,11 @@ describe("isIsolatedSeriesPoint", () => {
       { [key]: 3 },
       { [key]: 4 },
     ];
-    assert.equal(isIsolatedSeriesPoint(rows, key, 0), true);
-    assert.equal(isIsolatedSeriesPoint(rows, key, 1), false);
-    assert.equal(isIsolatedSeriesPoint(rows, key, 2), true);
-    assert.equal(isIsolatedSeriesPoint(rows, key, 4), false);
-    assert.equal(isIsolatedSeriesPoint(rows, key, 5), false);
+    expect(isIsolatedSeriesPoint(rows, key, 0)).toBe(true);
+    expect(isIsolatedSeriesPoint(rows, key, 1)).toBe(false);
+    expect(isIsolatedSeriesPoint(rows, key, 2)).toBe(true);
+    expect(isIsolatedSeriesPoint(rows, key, 4)).toBe(false);
+    expect(isIsolatedSeriesPoint(rows, key, 5)).toBe(false);
   });
 
   it("ignores other series keys when checking neighbors", () => {
@@ -54,16 +53,16 @@ describe("isIsolatedSeriesPoint", () => {
       { v0: null, v1: 9 },
       { v0: 2, v1: null },
     ];
-    assert.equal(isIsolatedSeriesPoint(rows, "v0", 0), true);
-    assert.equal(isIsolatedSeriesPoint(rows, "v1", 1), true);
-    assert.equal(isIsolatedSeriesPoint(rows, "v0", 2), true);
+    expect(isIsolatedSeriesPoint(rows, "v0", 0)).toBe(true);
+    expect(isIsolatedSeriesPoint(rows, "v1", 1)).toBe(true);
+    expect(isIsolatedSeriesPoint(rows, "v0", 2)).toBe(true);
   });
 });
 
 describe("isolatedPointIndices", () => {
   it("is empty for a fully connected series", () => {
     const rows = [{ v: 1 }, { v: 2 }, { v: 3 }];
-    assert.equal(isolatedPointIndices(rows, "v").size, 0);
+    expect(isolatedPointIndices(rows, "v").size).toBe(0);
   });
 
   it("lists only samples with no numeric neighbors", () => {
@@ -75,20 +74,20 @@ describe("isolatedPointIndices", () => {
       { v: null },
       { v: 4 },
     ];
-    assert.deepEqual([...isolatedPointIndices(rows, "v")], [0, 5]);
+    expect([...isolatedPointIndices(rows, "v")]).toEqual([0, 5]);
   });
 
   it("covers a single-sample series and missing keys", () => {
-    assert.deepEqual([...isolatedPointIndices([{ v: 7 }], "v")], [0]);
-    assert.equal(isolatedPointIndices([{ v: 7 }], "other").size, 0);
-    assert.equal(isolatedPointIndices([], "v").size, 0);
+    expect([...isolatedPointIndices([{ v: 7 }], "v")]).toEqual([0]);
+    expect(isolatedPointIndices([{ v: 7 }], "other").size).toBe(0);
+    expect(isolatedPointIndices([], "v").size).toBe(0);
   });
 
   it("memoizes per rows array and series key", () => {
     const rows = [{ a: 1, b: null }, { a: null, b: 2 }];
     const first = isolatedPointIndices(rows, "a");
-    assert.equal(isolatedPointIndices(rows, "a"), first);
-    assert.notEqual(isolatedPointIndices(rows, "b"), first);
-    assert.notEqual(isolatedPointIndices([...rows], "a"), first);
+    expect(isolatedPointIndices(rows, "a")).toBe(first);
+    expect(isolatedPointIndices(rows, "b")).not.toBe(first);
+    expect(isolatedPointIndices([...rows], "a")).not.toBe(first);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   dismissInboxItem,
   fetchInbox,
@@ -64,13 +63,10 @@ describe("inboxApi", () => {
       return sample;
     });
     const listed = await fetchInbox();
-    assert.equal(listed.items[0].href.includes("#firewall-recommendations"), true);
+    expect(listed.items[0].href.includes("#firewall-recommendations")).toBe(true);
     const summary = await fetchInboxSummary();
-    assert.equal(summary.unreadCount, 1);
-    assert.deepEqual(
-      calls.map((c) => c.url),
-      ["/api/inbox", "/api/inbox/summary"],
-    );
+    expect(summary.unreadCount).toBe(1);
+    expect(calls.map((c) => c.url)).toEqual(["/api/inbox", "/api/inbox/summary"]);
   });
 
   it("posts read unread mark-all and dismiss", async () => {
@@ -80,15 +76,12 @@ describe("inboxApi", () => {
     await markInboxItemUnread(id);
     await markAllInboxRead();
     await dismissInboxItem(id);
-    assert.deepEqual(
-      calls.map((c) => [c.method, c.url]),
-      [
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
         ["POST", `/api/inbox/items/${encodeURIComponent(id)}/read`],
         ["POST", `/api/inbox/items/${encodeURIComponent(id)}/unread`],
         ["POST", "/api/inbox/mark-all-read"],
         ["POST", `/api/inbox/items/${encodeURIComponent(id)}/dismiss`],
-      ],
-    );
+      ]);
   });
 
   it("surfaces API errors", async () => {
@@ -100,6 +93,6 @@ describe("inboxApi", () => {
         statusText: "Bad Request",
         json: async () => ({ detail: "boom" }),
       }) as Response) as typeof fetch;
-    await assert.rejects(() => fetchInbox(), /boom/);
+    await expect(fetchInbox()).rejects.toThrow(/boom/);
   });
 });

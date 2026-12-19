@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { YamlHighlighter } from "../../../src/features/settings/YamlHighlighter.ts";
 
 describe("service definition YAML display", () => {
@@ -14,8 +13,8 @@ describe("service definition YAML display", () => {
       "  tls: off",
     ].join("\n");
     const html = new YamlHighlighter().highlightHtml(yaml);
-    assert.match(html, /class="yh-key">apiVersion</);
-    assert.match(html, /class="yh-key">name</);
-    assert.match(html, /demo-api/);
+    expect(html).toMatch(/class="yh-key">apiVersion</);
+    expect(html).toMatch(/class="yh-key">name</);
+    expect(html).toMatch(/demo-api/);
   });
 });

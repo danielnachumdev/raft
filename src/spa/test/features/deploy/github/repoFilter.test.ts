@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   filterGithubRepos,
   type GithubRepo,
@@ -25,22 +24,16 @@ describe("filterGithubRepos", () => {
   ];
 
   it("returns all repos when query is empty", () => {
-    assert.equal(filterGithubRepos(repos, "").length, 3);
-    assert.equal(filterGithubRepos(repos, "   ").length, 3);
+    expect(filterGithubRepos(repos, "").length).toBe(3);
+    expect(filterGithubRepos(repos, "   ").length).toBe(3);
   });
 
   it("filters by owner or name substring", () => {
-    assert.deepEqual(
-      filterGithubRepos(repos, "demo-api").map((r) => r.full_name),
-      ["demo-org/demo-api"],
-    );
-    assert.deepEqual(
-      filterGithubRepos(repos, "DEMO-ORG").map((r) => r.full_name),
-      ["demo-org/demo-api", "demo-org/other"],
-    );
+    expect(filterGithubRepos(repos, "demo-api").map((r) => r.full_name)).toEqual(["demo-org/demo-api"]);
+    expect(filterGithubRepos(repos, "DEMO-ORG").map((r) => r.full_name)).toEqual(["demo-org/demo-api", "demo-org/other"]);
   });
 
   it("returns empty when nothing matches", () => {
-    assert.deepEqual(filterGithubRepos(repos, "nope"), []);
+    expect(filterGithubRepos(repos, "nope")).toEqual([]);
   });
 });

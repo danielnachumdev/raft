@@ -1,8 +1,7 @@
-import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../../src/app");
 
@@ -12,12 +11,12 @@ describe("LogoutButton", () => {
     const session = readFileSync(join(root, "useDashboardSession.ts"), "utf8");
     const userMenu = readFileSync(join(root, "UserMenu.tsx"), "utf8");
     const shell = readFileSync(join(root, "AppShell.tsx"), "utf8");
-    assert.match(session, /\/api\/dashboard\/session/);
-    assert.match(session, /kind === "navigate"/);
-    assert.match(session, /kind === "post"/);
-    assert.match(logout, /dashboard-logout/);
-    assert.match(userMenu, /LogoutButton/);
-    assert.match(userMenu, /dashboard-identity/);
-    assert.match(shell, /UserMenu/);
+    expect(session).toMatch(/\/api\/dashboard\/session/);
+    expect(session).toMatch(/kind === "navigate"/);
+    expect(session).toMatch(/kind === "post"/);
+    expect(logout).toMatch(/dashboard-logout/);
+    expect(userMenu).toMatch(/LogoutButton/);
+    expect(userMenu).toMatch(/dashboard-identity/);
+    expect(shell).toMatch(/UserMenu/);
   });
 });

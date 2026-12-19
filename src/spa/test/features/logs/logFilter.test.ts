@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   filterLogLines,
   type LogFilter,
@@ -19,18 +18,18 @@ function apply(op: LogFilter["op"], values: string[]) {
 
 describe("filterLogLines", () => {
   it("returns all lines when values are empty", () => {
-    assert.equal(apply("contains_any", ["", "  "]).length, 4);
+    expect(apply("contains_any", ["", "  "]).length).toBe(4);
   });
 
   it("contains all requires every needle", () => {
-    assert.deepEqual(apply("contains_all", ["ERROR", "timeout"]), [
+    expect(apply("contains_all", ["ERROR", "timeout"])).toEqual([
       "app | 2024-01-01 ERROR database timeout",
     ]);
-    assert.deepEqual(apply("contains_all", ["ERROR", "disk"]), []);
+    expect(apply("contains_all", ["ERROR", "disk"])).toEqual([]);
   });
 
   it("contains any keeps lines with at least one needle", () => {
-    assert.deepEqual(apply("contains_any", ["ERROR", "WARN"]), [
+    expect(apply("contains_any", ["ERROR", "WARN"])).toEqual([
       "app | 2024-01-01 ERROR database timeout",
       "app | 2024-01-01 WARN disk full",
     ]);
@@ -38,19 +37,19 @@ describe("filterLogLines", () => {
 
   it("not contains all drops only lines that include every needle", () => {
     const kept = apply("not_contains_all", ["ERROR", "timeout"]);
-    assert.equal(kept.length, 3);
-    assert.ok(!kept.some((l) => l.includes("ERROR database timeout")));
+    expect(kept.length).toBe(3);
+    expect(!kept.some((l) => l.includes("ERROR database timeout"))).toBeTruthy();
   });
 
   it("not contains any keeps lines with none of the needles", () => {
-    assert.deepEqual(apply("not_contains_any", ["ERROR", "WARN"]), [
+    expect(apply("not_contains_any", ["ERROR", "WARN"])).toEqual([
       "app | 2024-01-01 INFO request ok",
       "app | 2024-01-01 DEBUG probe",
     ]);
   });
 
   it("matches case-insensitively in the raw line text", () => {
-    assert.deepEqual(apply("contains_any", ["error"]), [
+    expect(apply("contains_any", ["error"])).toEqual([
       "app | 2024-01-01 ERROR database timeout",
     ]);
   });

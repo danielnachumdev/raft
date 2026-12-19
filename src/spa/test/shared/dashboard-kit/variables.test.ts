@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   applyVariablesToQuery,
   interpolateTitle,
@@ -9,14 +8,8 @@ import {
 
 describe("dashboard-kit variables", () => {
   it("interpolates bound tokens and leaves unbound ones literal", () => {
-    assert.equal(
-      interpolateTitle("CPU · ${service}", { service: "demo-api" }),
-      "CPU · demo-api",
-    );
-    assert.equal(
-      interpolateTitle("${group} / ${service}", { group: "shop" }),
-      "shop / ${service}",
-    );
+    expect(interpolateTitle("CPU · ${service}", { service: "demo-api" })).toBe("CPU · demo-api");
+    expect(interpolateTitle("${group} / ${service}", { group: "shop" })).toBe("shop / ${service}");
   });
 
   it("pins a query to the embed service variable", () => {
@@ -28,7 +21,7 @@ describe("dashboard-kit variables", () => {
       },
       { service: "demo-api" },
     );
-    assert.deepEqual(bound, {
+    expect(bound).toEqual({
       metricIds: ["cpu_percent"],
       viewMode: "per_service",
       selected: ["demo-api"],
@@ -36,10 +29,10 @@ describe("dashboard-kit variables", () => {
   });
 
   it("derives fetch scope and pins drafts", () => {
-    assert.deepEqual(scopeFromVariables({ service: "demo-api" }), {
+    expect(scopeFromVariables({ service: "demo-api" })).toEqual({
       services: ["demo-api"],
     });
-    assert.deepEqual(scopeFromVariables({}), {});
+    expect(scopeFromVariables({})).toEqual({});
     const draft = pinDraftToVariables(
       {
         title: "${service} CPU",
@@ -50,8 +43,8 @@ describe("dashboard-kit variables", () => {
       },
       { service: "demo-api" },
     );
-    assert.equal(draft.title, "demo-api CPU");
-    assert.deepEqual(draft.selected, ["demo-api"]);
-    assert.equal(draft.viewMode, "per_service");
+    expect(draft.title).toBe("demo-api CPU");
+    expect(draft.selected).toEqual(["demo-api"]);
+    expect(draft.viewMode).toBe("per_service");
   });
 });

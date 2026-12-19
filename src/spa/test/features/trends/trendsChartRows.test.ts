@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { MetricsSeries } from "../../../src/shared/api/index.ts";
 import { RUNTIME_METRICS } from "../../../src/features/trends/runtimeMetrics.ts";
 import {
@@ -49,41 +48,41 @@ const p95 = RUNTIME_METRICS.find((m) => m.id === "duration_p95_ms")!;
 describe("toPlotSeries", () => {
   it("emits one plot per service when a single metric is selected", () => {
     const plots = toPlotSeries([series("a", 1, 2), series("b", 3, 4)], [cpu]);
-    assert.equal(plots.length, 2);
-    assert.equal(plots[0].label, "a");
-    assert.equal(plots[0].metricId, "cpu_percent");
-    assert.equal(plots[0].typeId, "percent");
+    expect(plots.length).toBe(2);
+    expect(plots[0].label).toBe("a");
+    expect(plots[0].metricId).toBe("cpu_percent");
+    expect(plots[0].typeId).toBe("percent");
   });
 
   it("labels service · metric when multiple metrics are selected", () => {
     const plots = toPlotSeries([series("a", 1, 2)], [cpu, mem]);
-    assert.equal(plots.length, 2);
-    assert.equal(plots[0].label, "a · CPU %");
-    assert.equal(plots[1].label, "a · Memory used %");
-    assert.equal(plots[0].axis, LEFT_AXIS);
-    assert.equal(plots[1].axis, LEFT_AXIS);
+    expect(plots.length).toBe(2);
+    expect(plots[0].label).toBe("a · CPU %");
+    expect(plots[1].label).toBe("a · Memory used %");
+    expect(plots[0].axis).toBe(LEFT_AXIS);
+    expect(plots[1].axis).toBe(LEFT_AXIS);
   });
 
   it("shares one axis for same-type multi-select (counts)", () => {
     const plots = toPlotSeries([series("demo-api", 1, 2)], [s2xx, s5xx]);
-    assert.equal(plots.every((p) => p.axis === LEFT_AXIS), true);
-    assert.equal(needsSplitAxes([series("demo-api", 1, 2)], [s2xx, s5xx]), false);
+    expect(plots.every((p) => p.axis === LEFT_AXIS)).toBe(true);
+    expect(needsSplitAxes([series("demo-api", 1, 2)], [s2xx, s5xx])).toBe(false);
   });
 
   it("assigns dual axes by type registry order, not selection order", () => {
     // count before percent in selection, but percent is first in registry
     const plots = toPlotSeries([series("demo-web", 1, 2)], [s2xx, cpu]);
     const types = typeIdsForMetrics([s2xx, cpu]);
-    assert.deepEqual(types, ["percent", "count"]);
-    assert.equal(plots.find((p) => p.metricId === "cpu_percent")?.axis, LEFT_AXIS);
-    assert.equal(plots.find((p) => p.metricId === "status_2xx")?.axis, RIGHT_AXIS);
+    expect(types).toEqual(["percent", "count"]);
+    expect(plots.find((p) => p.metricId === "cpu_percent")?.axis).toBe(LEFT_AXIS);
+    expect(plots.find((p) => p.metricId === "status_2xx")?.axis).toBe(RIGHT_AXIS);
   });
 
   it("maps two types to left and right axes", () => {
     const types = typeIdsForMetrics([cpu, s2xx]);
-    assert.deepEqual(types, ["percent", "count"]);
-    assert.equal(axisForType("percent", types), LEFT_AXIS);
-    assert.equal(axisForType("count", types), RIGHT_AXIS);
+    expect(types).toEqual(["percent", "count"]);
+    expect(axisForType("percent", types)).toBe(LEFT_AXIS);
+    expect(axisForType("count", types)).toBe(RIGHT_AXIS);
   });
 });
 
@@ -92,25 +91,25 @@ describe("multi-metric rows", () => {
     const sample = [series("web", 10, 40)];
     const plots = toPlotSeries(sample, [cpu, mem]);
     const rows = buildPerServiceRows(sample, plots);
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0][plots[0].chartKey], 10);
-    assert.equal(rows[0][plots[1].chartKey], 40);
+    expect(rows.length).toBe(1);
+    expect(rows[0][plots[0].chartKey]).toBe(10);
+    expect(rows[0][plots[1].chartKey]).toBe(40);
   });
 
   it("builds one aggregate line per metric", () => {
     const sample = [series("a", 10, 40), series("b", 30, 60)];
     const plots = aggregatePlots([cpu, mem]);
     const rows = buildAggregateRows(sample, plots);
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0][plots[0].chartKey], 20);
-    assert.equal(rows[0][plots[1].chartKey], 50);
+    expect(rows.length).toBe(1);
+    expect(rows[0][plots[0].chartKey]).toBe(20);
+    expect(rows[0][plots[1].chartKey]).toBe(50);
   });
 
   it("keeps duration metrics on one shared axis", () => {
     const avg = RUNTIME_METRICS.find((m) => m.id === "duration_avg_ms")!;
     const plots = toPlotSeries([series("demo-api", 1, 2)], [avg, p95]);
-    assert.equal(plots.every((p) => p.typeId === "duration"), true);
-    assert.equal(plots.every((p) => p.axis === LEFT_AXIS), true);
+    expect(plots.every((p) => p.typeId === "duration")).toBe(true);
+    expect(plots.every((p) => p.axis === LEFT_AXIS)).toBe(true);
   });
 });
 
@@ -118,8 +117,8 @@ describe("host with single type", () => {
   it("keeps host on the shared left axis (same type as services)", () => {
     const host = series("host", 5, 5, "host");
     const app = series("demo-api", 1, 2);
-    assert.equal(needsSplitAxes([host, app], [cpu]), false);
+    expect(needsSplitAxes([host, app], [cpu])).toBe(false);
     const plots = toPlotSeries([host, app], [cpu]);
-    assert.equal(plots.every((p) => p.axis === LEFT_AXIS), true);
+    expect(plots.every((p) => p.axis === LEFT_AXIS)).toBe(true);
   });
 });

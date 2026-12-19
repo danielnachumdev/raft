@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { localeFormats } from "../../src/shared/localeFormats.ts";
 
 const SAMPLES = [
@@ -38,8 +37,8 @@ describe("localeFormats", () => {
     it(`${name} matches the toLocale*String call it replaces`, () => {
       const fmt = localeFormats[name as keyof typeof localeFormats];
       for (const ms of SAMPLES) {
-        assert.equal(fmt.format(ms), legacy(new Date(ms)));
-        assert.equal(fmt.format(new Date(ms)), legacy(new Date(ms)));
+        expect(fmt.format(ms)).toBe(legacy(new Date(ms)));
+        expect(fmt.format(new Date(ms))).toBe(legacy(new Date(ms)));
       }
     });
   }
@@ -56,7 +55,7 @@ describe("localeFormats", () => {
       localeFormats.hourMinute.format(SAMPLES[0]);
       const before = built;
       for (const ms of SAMPLES) localeFormats.hourMinute.format(ms);
-      assert.equal(built, before);
+      expect(built).toBe(before);
     } finally {
       Intl.DateTimeFormat = realCtor;
     }

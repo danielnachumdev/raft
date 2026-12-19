@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   applyCustomDuration,
   clampWindowSec,
@@ -17,27 +16,27 @@ const bounds = metricsBounds();
 
 describe("customSeconds", () => {
   it("converts units to seconds", () => {
-    assert.equal(customSeconds(15, "minutes"), 900);
-    assert.equal(customSeconds(2, "hours"), 7200);
-    assert.equal(customSeconds(1, "days"), 86400);
+    expect(customSeconds(15, "minutes")).toBe(900);
+    expect(customSeconds(2, "hours")).toBe(7200);
+    expect(customSeconds(1, "days")).toBe(86400);
   });
 });
 
 describe("clampWindowSec", () => {
   it("caps lookback at retention max window", () => {
     const got = clampWindowSec(86400 * 10, bounds);
-    assert.equal(got.windowSec, 2 * 86400);
-    assert.ok(got.message && got.message.includes("2 days"));
+    expect(got.windowSec).toBe(2 * 86400);
+    expect(got.message && got.message.includes("2 days")).toBeTruthy();
   });
 });
 
 describe("toQuery / cache / live", () => {
   it("preset sends window only", () => {
     const q = toQuery(defaultRangeState());
-    assert.deepEqual(q, { window: 3600 });
-    assert.equal(metricsCacheKey(q), "win:3600");
-    assert.equal(isLiveQuery(q), true);
-    assert.equal(isRollingWindow(q), true);
+    expect(q).toEqual({ window: 3600 });
+    expect(metricsCacheKey(q)).toBe("win:3600");
+    expect(isLiveQuery(q)).toBe(true);
+    expect(isRollingWindow(q)).toBe(true);
   });
 
   it("custom duration is rolling (not pinned)", () => {
@@ -46,8 +45,8 @@ describe("toQuery / cache / live", () => {
       mode: "custom",
       windowSec: 7200,
     });
-    assert.deepEqual(q, { window: 7200 });
-    assert.equal(isRollingWindow(q), true);
+    expect(q).toEqual({ window: 7200 });
+    expect(isRollingWindow(q)).toBe(true);
   });
 
   it("absolute query is not live when end is in the past", () => {
@@ -56,27 +55,24 @@ describe("toQuery / cache / live", () => {
       start: "2026-10-05T10:00:00.000Z",
       end: "2026-10-05T11:00:00.000Z",
     };
-    assert.equal(isLiveQuery(q, Date.parse("2026-10-06T12:00:00.000Z")), false);
-    assert.equal(isRollingWindow(q), false);
-    assert.equal(
-      metricsCacheKey(q),
-      "abs:2026-10-05T10:00:00.000Z:2026-10-05T11:00:00.000Z",
-    );
+    expect(isLiveQuery(q, Date.parse("2026-10-06T12:00:00.000Z"))).toBe(false);
+    expect(isRollingWindow(q)).toBe(false);
+    expect(metricsCacheKey(q)).toBe("abs:2026-10-05T10:00:00.000Z:2026-10-05T11:00:00.000Z");
   });
 });
 
 describe("selectRangeKind", () => {
   it("keeps presets and enters custom", () => {
     const preset = selectRangeKind(defaultRangeState(), "900", bounds);
-    assert.equal(preset.mode, "preset");
-    assert.equal(preset.windowSec, 900);
-    assert.equal(selectRangeKind(preset, "custom", bounds).mode, "custom");
+    expect(preset.mode).toBe("preset");
+    expect(preset.windowSec).toBe(900);
+    expect(selectRangeKind(preset, "custom", bounds).mode).toBe("custom");
   });
 });
 
 describe("applyCustomDuration", () => {
   it("clamps custom days to retention", () => {
     const got = applyCustomDuration(defaultRangeState(), 10, "days", bounds);
-    assert.equal(got.windowSec, 2 * 86400);
+    expect(got.windowSec).toBe(2 * 86400);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   ADD_SERVICE_NAV,
   anySettingsAllowed,
@@ -14,21 +13,24 @@ import {
 
 const item = (id: string) => {
   const found = [...TOPBAR_NAV, ...SETTINGS_SECTIONS].find((n) => n.id === id);
-  assert.ok(found, id);
+  expect(found, id).toBeTruthy();
+  if (found === undefined) {
+    throw new Error(`missing nav item ${id}`);
+  }
   return found;
 };
 
 describe("isNavActive", () => {
   it("highlights the Settings gear on every settings hub route", () => {
-    assert.equal(isNavActive("/settings", SETTINGS_NAV), true);
-    assert.equal(isNavActive("/settings/", SETTINGS_NAV), true);
+    expect(isNavActive("/settings", SETTINGS_NAV)).toBe(true);
+    expect(isNavActive("/settings/", SETTINGS_NAV)).toBe(true);
     for (const sub of [
       "/settings/alerts",
       "/settings/notifications",
       "/settings/edge-access",
       "/settings/rbac",
     ]) {
-      assert.equal(isNavActive(sub, SETTINGS_NAV), true, sub);
+      expect(isNavActive(sub, SETTINGS_NAV), sub).toBe(true);
     }
   });
 
@@ -41,45 +43,42 @@ describe("isNavActive", () => {
       "/settings/rbac",
     ]) {
       const active = SETTINGS_SECTIONS.filter((n) => isNavActive(path, n));
-      assert.equal(active.length, 1, path);
-      assert.equal(active[0].to, path === "/settings" ? "/settings" : path);
+      expect(active.length, path).toBe(1);
+      expect(active[0].to).toBe(path === "/settings" ? "/settings" : path);
     }
   });
 
   it("maps service and deploy pages to their parent destinations", () => {
-    assert.equal(isNavActive("/service/shop-demo-api", item("nav-status")), true);
-    assert.equal(isNavActive("/events", item("nav-status")), false);
-    assert.equal(isNavActive("/deploy", ADD_SERVICE_NAV), true);
-    assert.equal(isNavActive("/add-service", ADD_SERVICE_NAV), true);
+    expect(isNavActive("/service/shop-demo-api", item("nav-status"))).toBe(true);
+    expect(isNavActive("/events", item("nav-status"))).toBe(false);
+    expect(isNavActive("/deploy", ADD_SERVICE_NAV)).toBe(true);
+    expect(isNavActive("/add-service", ADD_SERVICE_NAV)).toBe(true);
   });
 });
 
 describe("isSettingsPath", () => {
   it("matches the settings hub and no other routes", () => {
-    assert.equal(isSettingsPath("/settings"), true);
-    assert.equal(isSettingsPath("/settings/alerts"), true);
-    assert.equal(isSettingsPath("/events"), false);
-    assert.equal(isSettingsPath("/"), false);
+    expect(isSettingsPath("/settings")).toBe(true);
+    expect(isSettingsPath("/settings/alerts")).toBe(true);
+    expect(isSettingsPath("/events")).toBe(false);
+    expect(isSettingsPath("/")).toBe(false);
   });
 });
 
 describe("navAllowed", () => {
   it("shows ungated items and checks the permission otherwise", () => {
     const deny = () => false;
-    assert.equal(navAllowed(item("nav-status"), deny), true);
-    assert.equal(navAllowed(item("nav-rbac"), deny), false);
-    assert.equal(navAllowed(item("nav-settings-general"), (p) => p === "settings:read"), true);
+    expect(navAllowed(item("nav-status"), deny)).toBe(true);
+    expect(navAllowed(item("nav-rbac"), deny)).toBe(false);
+    expect(navAllowed(item("nav-settings-general"), (p) => p === "settings:read")).toBe(true);
   });
 });
 
 describe("settings hub helpers", () => {
   it("picks the first allowed settings section for the gear target", () => {
-    assert.equal(firstSettingsPath(() => false), "/settings");
-    assert.equal(
-      firstSettingsPath((p) => p === "firewall:read"),
-      "/settings/edge-access",
-    );
-    assert.equal(anySettingsAllowed(() => false), false);
-    assert.equal(anySettingsAllowed((p) => p === "alerts:read"), true);
+    expect(firstSettingsPath(() => false)).toBe("/settings");
+    expect(firstSettingsPath((p) => p === "firewall:read")).toBe("/settings/edge-access");
+    expect(anySettingsAllowed(() => false)).toBe(false);
+    expect(anySettingsAllowed((p) => p === "alerts:read")).toBe(true);
   });
 });

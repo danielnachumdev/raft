@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   trendsDeferDelayMs,
   trendsDeferPhase,
@@ -7,19 +6,19 @@ import {
 
 describe("trendsDeferPhase", () => {
   it("stays blocked until status has painted", () => {
-    assert.equal(trendsDeferPhase(false, false), "blocked");
-    assert.equal(trendsDeferPhase(false, true), "blocked");
+    expect(trendsDeferPhase(false, false)).toBe("blocked");
+    expect(trendsDeferPhase(false, true)).toBe("blocked");
   });
 
   it("schedules after status then becomes ready after idle", () => {
-    assert.equal(trendsDeferPhase(true, false), "scheduled");
-    assert.equal(trendsDeferPhase(true, true), "ready");
+    expect(trendsDeferPhase(true, false)).toBe("scheduled");
+    expect(trendsDeferPhase(true, true)).toBe("ready");
   });
 });
 
 describe("trendsDeferDelayMs", () => {
   it("defers with a zero macrotask delay once status exists", () => {
-    assert.equal(trendsDeferDelayMs(false), null);
-    assert.equal(trendsDeferDelayMs(true), 0);
+    expect(trendsDeferDelayMs(false)).toBe(null);
+    expect(trendsDeferDelayMs(true)).toBe(0);
   });
 });
