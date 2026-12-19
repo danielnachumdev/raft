@@ -25,6 +25,21 @@ describe("legendItemLabel", () => {
     expect(legendItemLabel("v0", { dataKey: "v0", value: "v0" }, labels)).toBe("demo-api");
     expect(legendItemLabel("demo-web", { dataKey: "v1", value: "demo-web" }, labels)).toBe("demo-web");
   });
+
+  it("falls back through value, entry, and dataKey", () => {
+    expect(legendItemLabel("plain", { dataKey: "missing" }, labels)).toBe("plain");
+    expect(legendItemLabel(1, { value: "from-entry" }, labels)).toBe("from-entry");
+    expect(legendItemLabel(1, { dataKey: "v9" }, labels)).toBe("v9");
+    expect(legendItemLabel(1, {}, labels)).toBe("");
+    expect(legendItemLabel("v0", { value: "v0" }, labels)).toBe("demo-api");
+  });
+});
+
+describe("legendItemOpacity missing id", () => {
+  it("stays opaque when the legend item has no series id", () => {
+    const hover = new ChartHoverHighlight(seriesHover("v0"));
+    expect(legendItemOpacity({ value: "x" }, hover)).toBe(1);
+  });
 });
 
 describe("legendItemOpacity", () => {

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   ADMIN_ROLE_ID,
+  bindingsWithoutRole,
+  emptyRbacDocument,
   ensureAdminRole,
   isAdminRoleId,
   rbacDirty,
+  removeBindingAt,
   removeRoleAt,
+  upsertBinding,
   upsertRole,
 } from "../../../src/features/rbac/rbacDocument.ts";
 
@@ -80,5 +84,37 @@ describe("rbacDocument", () => {
         yamlText: "version: 2\n",
         yamlBaseline: "version: 1\n",
       })).toBe(true);
+    expect(rbacDirty({
+        mode: "form",
+        draft: null,
+        savedJson: "",
+        yamlText: "",
+        yamlBaseline: "",
+      })).toBe(false);
+  });
+
+  it("emptyRbacDocument ships the builtin admin role", () => {
+    const doc = emptyRbacDocument();
+    expect(doc.roles[0]?.id).toBe(ADMIN_ROLE_ID);
+    expect(doc.bindings).toEqual([]);
+  });
+
+  it("upsertRole appends unique custom roles and skips blanks", () => {
+    const roles = [{ id: ADMIN_ROLE_ID, permissions: [WILDCARD_READ, WILDCARD_WRITE] }];
+    expect(upsertRole(roles, { id: "  ", permissions: [] }, null)).toBe(roles);
+    expect(upsertRole(roles, { id: ADMIN_ROLE_ID, permissions: [] }, null)).toBe(roles);
+    const next = upsertRole(roles, { id: "viewer", permissions: ["status:read", "status:read"] }, null);
+    expect(next[1]).toEqual({ id: "viewer", permissions: ["status:read"] });
+    expect(upsertRole(next, { id: "viewer", permissions: ["logs:read"] }, null)).toEqual(next);
+  });
+
+  it("manages bindings and drops those for a removed role", () => {
+    const added = upsertBinding([], { subject: "alice@example.com", role: " viewer " }, null);
+    expect(added).toEqual([{ subject: "alice@example.com", role: "viewer" }]);
+    expect(upsertBinding(added, { subject: "bob@example.com", role: "" }, null)).toBe(added);
+    const updated = upsertBinding(added, { subject: "alice@example.com", role: "ops" }, 0);
+    expect(updated[0]?.role).toBe("ops");
+    expect(removeBindingAt(updated, 0)).toEqual([]);
+    expect(bindingsWithoutRole(updated, "OPS")).toEqual([]);
   });
 });

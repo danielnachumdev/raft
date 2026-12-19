@@ -10,6 +10,10 @@ describe("dashboard-kit variables", () => {
   it("interpolates bound tokens and leaves unbound ones literal", () => {
     expect(interpolateTitle("CPU · ${service}", { service: "demo-api" })).toBe("CPU · demo-api");
     expect(interpolateTitle("${group} / ${service}", { group: "shop" })).toBe("shop / ${service}");
+    expect(interpolateTitle("plain title", { service: "demo-api" })).toBe(
+      "plain title",
+    );
+    expect(interpolateTitle("${service}", { service: "  " })).toBe("${service}");
   });
 
   it("pins a query to the embed service variable", () => {
@@ -33,6 +37,10 @@ describe("dashboard-kit variables", () => {
       services: ["demo-api"],
     });
     expect(scopeFromVariables({})).toEqual({});
+    expect(applyVariablesToQuery(
+      { metricIds: ["cpu_percent"], viewMode: "avg_all", selected: null },
+      {},
+    ).viewMode).toBe("avg_all");
     const draft = pinDraftToVariables(
       {
         title: "${service} CPU",

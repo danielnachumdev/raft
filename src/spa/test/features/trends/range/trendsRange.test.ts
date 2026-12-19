@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyAbsoluteTimes,
   applyCustomDuration,
   clampWindowSec,
   customSeconds,
@@ -7,9 +8,16 @@ import {
   isLiveQuery,
   isRollingWindow,
   metricsCacheKey,
+  parseRange,
+  presetSelectValue,
   selectRangeKind,
   toQuery,
 } from "../../../../src/features/trends/range/index.ts";
+import {
+  availableFromMs,
+  maxWindowSec,
+  tooOldMessage,
+} from "../../../../src/features/trends/range/clamp.ts";
 import { metricsBounds } from "../../../fixtures.ts";
 
 const bounds = metricsBounds();
@@ -76,3 +84,57 @@ describe("applyCustomDuration", () => {
     expect(got.windowSec).toBe(2 * 86400);
   });
 });
+
+describe("range bounds and absolute mode", () => {
+  it("falls back when bounds are missing or too small", () => {
+    expect(maxWindowSec(null)).toBe(30 * 86400);
+    expect(maxWindowSec({ ...bounds, max_window_seconds: 10 })).toBe(30 * 86400);
+    expect(clampWindowSec(0, bounds).windowSec).toBe(3600);
+    expect(clampWindowSec(10, bounds).windowSec).toBe(60);
+    expect(availableFromMs(null, Date.parse("2026-10-06T12:00:00.000Z"))).toBe(
+      Date.parse("2026-10-06T12:00:00.000Z") - 30 * 86400 * 1000,
+    );
+    expect(
+      availableFromMs(
+        { ...bounds, available_from: "not-a-date" },
+        Date.parse("2026-10-06T12:00:00.000Z"),
+      ),
+    ).toBe(Date.parse("2026-10-06T12:00:00.000Z") - bounds.max_window_seconds * 1000);
+    expect(tooOldMessage(null)).toMatch(/30 days/);
+  });
+
+  it("enters absolute mode and clamps inverted times", () => {
+    const now = Date.parse("2026-10-05T12:00:00.000Z");
+    const absolute = selectRangeKind(defaultRangeState(), "absolute", bounds, now);
+    expect(absolute.mode).toBe("absolute");
+    const clamped = applyAbsoluteTimes(
+      absolute,
+      "2026-10-05T13:00",
+      "2026-10-05T11:00",
+      bounds,
+      now,
+    );
+    expect(clamped.mode).toBe("absolute");
+    expect(clamped.windowSec).toBeGreaterThanOrEqual(60);
+  });
+
+  it("parses stored range payloads and rejects junk", () => {
+    expect(parseRange(defaultRangeState())).toEqual(defaultRangeState());
+    expect(parseRange(null)).toBe(null);
+    expect(parseRange({ mode: "nope" })).toBe(null);
+    expect(parseRange({ ...defaultRangeState(), windowSec: Number.NaN })).toBe(
+      null,
+    );
+  });
+
+  it("treats unmatched preset windows as custom in the select value", () => {
+    expect(presetSelectValue(defaultRangeState())).toBe("3600");
+    expect(
+      presetSelectValue({ ...defaultRangeState(), windowSec: 1234 }),
+    ).toBe("custom");
+    expect(
+      presetSelectValue({ ...defaultRangeState(), mode: "absolute" }),
+    ).toBe("absolute");
+  });
+});
+
