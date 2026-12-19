@@ -1,8 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   captureElementPng,
+  dataUrlToBlob,
   GRAPH_PNG_PIXEL_RATIO,
 } from "../../../../src/features/trends/export/capturePng.ts";
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
 
 describe("captureElementPng", () => {
   it("uses the injectable capture at the default high DPI ratio", async () => {
@@ -28,5 +35,16 @@ describe("captureElementPng", () => {
       },
     });
     expect(ratio).toBe(2);
+  });
+});
+
+describe("dataUrlToBlob", () => {
+  it("fetches the data URL into a blob", async () => {
+    globalThis.fetch = (async () =>
+      new Response("png-bytes", {
+        headers: { "Content-Type": "image/png" },
+      })) as typeof fetch;
+    const blob = await dataUrlToBlob("data:image/png;base64,QQ==");
+    expect(await blob.text()).toBe("png-bytes");
   });
 });

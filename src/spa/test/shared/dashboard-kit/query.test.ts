@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultPanelKind,
+  graphFromPanelQuery,
   isRenderableKind,
   panelQueryFromGraph,
   planesForQueries,
@@ -72,4 +73,21 @@ describe("dashboard-kit query model", () => {
     expect(isRenderableKind("timeseries")).toBe(true);
     expect(isRenderableKind("stat")).toBe(false);
   });
+
+  it("writes a kit query back onto a graph draft", () => {
+    const base = defaultPanels()[0]!;
+    const next = graphFromPanelQuery(
+      {
+        metricIds: ["rps"],
+        viewMode: "avg_all",
+        selected: ["demo-api"],
+      },
+      base,
+    );
+    expect(next.metricIds).toEqual(["rps"]);
+    expect(next.viewMode).toBe("avg_all");
+    expect(next.selected).toEqual(["demo-api"]);
+    expect(graphFromPanelQuery({ ...panelQueryFromGraph(base), selected: null }, base).selected).toBe(null);
+  });
 });
+

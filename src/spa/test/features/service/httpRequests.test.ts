@@ -16,6 +16,7 @@ import {
   formatLatencyMs,
   formatRequestTime,
   formatRequestTimeFull,
+  httpStatusChipClass,
   statusToneForCode,
 } from "../../../src/features/service/httpRequests/statusClass.ts";
 
@@ -38,6 +39,12 @@ describe("HTTP request empty / idle copy", () => {
       idleContainer: false,
     });
     expect(String(hint)).toMatch(/past edge requests still appear/i);
+    expect(
+      httpRequestsIdleHint({ scaledToZero: false, idleContainer: true }),
+    ).toMatch(/not running/i);
+    expect(
+      httpRequestsIdleHint({ scaledToZero: false, idleContainer: false }),
+    ).toBe(null);
   });
 });
 
@@ -48,6 +55,11 @@ describe("HTTP request inspection helpers", () => {
     expect(statusToneForCode(404)).toBe("bad");
     expect(statusToneForCode(500)).toBe("bad");
     expect(statusToneForCode(100)).toBe("muted");
+    expect(httpStatusChipClass("ok")).toContain("chip-ok");
+    expect(httpStatusChipClass("warn")).toContain("chip-warn");
+    expect(httpStatusChipClass("bad")).toContain("chip-bad");
+    expect(httpStatusChipClass("muted")).toBe("chip http-requests-status");
+    expect(formatLatencyMs(Number.NaN)).toBe("—");
   });
 
   it("formats latency and missing time", () => {
@@ -69,6 +81,7 @@ describe("HTTP request column resize helpers", () => {
     expect(clampColumnWidth(10)).toBe(MIN_COLUMN_WIDTH);
     expect(clampColumnWidth(9000)).toBe(MAX_COLUMN_WIDTH);
     expect(clampColumnWidth(120.4)).toBe(120);
+    expect(clampColumnWidth(Number.NaN)).toBe(MIN_COLUMN_WIDTH);
   });
 
   it("applies horizontal drag delta to one column", () => {

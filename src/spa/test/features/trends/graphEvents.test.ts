@@ -55,6 +55,20 @@ describe("eventMarkerStroke / label", () => {
         ts: "t",
         metadata: { action: "wake" },
       })).toBe("Wake");
+    expect(eventMarkerLabel({ kind: "service_up", ts: "t" })).toBe("Up");
+    expect(eventMarkerLabel({ kind: "service_down", ts: "t" })).toBe("Down");
+    expect(eventMarkerLabel({ kind: "deployment", ts: "t" })).toBe("Deploy");
+    expect(eventMarkerLabel({ kind: "up", ts: "t" })).toBe("Stack up");
+    expect(eventMarkerLabel({ kind: "down", ts: "t" })).toBe("Stack down");
+    expect(eventMarkerLabel({ kind: "update", ts: "t" })).toBe("Raft update");
+    expect(eventMarkerLabel({ kind: "gate_redeploy", ts: "t" })).toBe("Gate redeploy");
+    expect(eventMarkerLabel({
+        kind: "scaling",
+        ts: "t",
+        metadata: { action: "idle_stop" },
+      })).toBe("Idle stop");
+    expect(eventMarkerLabel({ kind: "scaling", ts: "t" })).toBe("Scale");
+    expect(eventMarkerLabel({ kind: "custom", ts: "t" })).toBe("custom");
   });
 });
 

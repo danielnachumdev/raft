@@ -26,5 +26,18 @@ describe("graphExportItems", () => {
     const png = items.find((i) => i.id === "png");
     expect(png?.label).toBe("Exporting…");
     expect(png?.disabled).toBe(true);
+    png?.onSelect();
+  });
+
+  it("invokes PNG capture when idle", () => {
+    let png = 0;
+    const items = graphExportItems({
+      onCsv: () => undefined,
+      onPng: () => {
+        png += 1;
+      },
+    });
+    items.find((i) => i.id === "png")?.onSelect();
+    expect(png).toBe(1);
   });
 });

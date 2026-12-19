@@ -5,6 +5,7 @@ import {
   RUNTIME_METRICS,
   formatRuntimeValue,
   runtimePointValue,
+  yAxisUnit,
   type RuntimeMetricId,
 } from "../../../src/features/trends/runtimeMetrics.ts";
 
@@ -25,10 +26,13 @@ describe("HTTP trend metrics catalog", () => {
     expect(runtimePointValue(point, "rps")).toBe(1.5);
     expect(runtimePointValue(point, "duration_p95_ms")).toBe(42);
     expect(runtimePointValue(point, "cpu_percent" as RuntimeMetricId)).toBe(null);
+    expect(runtimePointValue({ t: "t", rps: "2.5" } as never, "rps")).toBe(2.5);
+    expect(runtimePointValue({ t: "t", rps: "nope" } as never, "rps")).toBe(null);
   });
 
   it("formats duration and rate types", () => {
     expect(formatRuntimeValue(12.34, "duration")).toBe("12.3 ms");
     expect(formatRuntimeValue(2.5, "rate")).toBe("2.50/s");
+    expect(yAxisUnit("percent")).toBe("%");
   });
 });
