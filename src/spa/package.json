@@ -9,7 +9,7 @@
     "build": "tsc -b && vite build && touch ../raft/core/platform/share/serve/spa/.gitkeep",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest"
   },
   "dependencies": {
@@ -28,6 +28,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.97.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.2",
