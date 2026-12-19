@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { YamlHighlighter } from "../../../src/features/settings/YamlHighlighter.ts";
 
 const yh = new YamlHighlighter();
@@ -19,31 +18,28 @@ describe("YamlHighlighter", () => {
         "  - demo-api",
       ].join("\n"),
     );
-    assert.match(html, /class="yh-comment"># demo host settings</);
-    assert.match(html, /class="yh-key">logging</);
-    assert.match(html, /class="yh-key">level</);
-    assert.match(html, /class="yh-string">info</);
-    assert.match(html, /class="yh-comment"># host log</);
-    assert.match(html, /class="yh-string">&quot;ops\.example\.com&quot;</);
-    assert.match(html, /class="yh-bool">true</);
-    assert.match(html, /class="yh-number">443</);
-    assert.match(html, /class="yh-null">null</);
-    assert.match(html, /class="yh-punct">- /);
-    assert.match(html, /class="yh-string">demo-api</);
+    expect(html).toMatch(/class="yh-comment"># demo host settings</);
+    expect(html).toMatch(/class="yh-key">logging</);
+    expect(html).toMatch(/class="yh-key">level</);
+    expect(html).toMatch(/class="yh-string">info</);
+    expect(html).toMatch(/class="yh-comment"># host log</);
+    expect(html).toMatch(/class="yh-string">&quot;ops\.example\.com&quot;</);
+    expect(html).toMatch(/class="yh-bool">true</);
+    expect(html).toMatch(/class="yh-number">443</);
+    expect(html).toMatch(/class="yh-null">null</);
+    expect(html).toMatch(/class="yh-punct">- /);
+    expect(html).toMatch(/class="yh-string">demo-api</);
   });
 
   it("escapes HTML in source text", () => {
     const html = yh.highlightHtml('note: "<script>&"</script>"');
-    assert.equal(html.includes("<script>"), false);
-    assert.match(html, /&lt;script&gt;/);
-    assert.match(html, /&amp;/);
+    expect(html.includes("<script>")).toBe(false);
+    expect(html).toMatch(/&lt;script&gt;/);
+    expect(html).toMatch(/&amp;/);
   });
 
   it("round-trips token text to the original source", () => {
     const source = "a: 1\n# c\nb: 'x'\n";
-    assert.equal(
-      yh.tokenize(source).map((t) => t.text).join(""),
-      source,
-    );
+    expect(yh.tokenize(source).map((t) => t.text).join("")).toBe(source);
   });
 });

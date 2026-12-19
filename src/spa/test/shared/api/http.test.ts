@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, expect, it } from "vitest";
 import { apiFetch } from "../../../src/shared/api/http.ts";
 import {
   resetSessionRedirectForTests,
@@ -26,9 +25,9 @@ describe("apiFetch", () => {
       return new Response(null, { status: 302 });
     }) as typeof fetch;
     const res = await apiFetch("/api/status");
-    assert.equal(seen?.redirect, "manual");
-    assert.equal(res.status, 302);
-    assert.deepEqual(hits, ["/"]);
+    expect(seen?.redirect).toBe("manual");
+    expect(res.status).toBe(302);
+    expect(hits).toEqual(["/"]);
   });
 
   it("keeps an explicit redirect mode", async () => {
@@ -38,6 +37,6 @@ describe("apiFetch", () => {
       return new Response("{}", { status: 200 });
     }) as typeof fetch;
     await apiFetch("/api/status", { redirect: "error" });
-    assert.equal(seen?.redirect, "error");
+    expect(seen?.redirect).toBe("error");
   });
 });

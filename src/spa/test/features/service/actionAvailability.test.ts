@@ -1,13 +1,12 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { actionAvailability } from "../../../src/features/service/actionAvailability.ts";
 
 describe("actionAvailability", () => {
   it("disables up for a running service", () => {
     const a = actionAvailability("running");
-    assert.equal(a.up.enabled, false);
-    assert.equal(a.down.enabled, true);
-    assert.equal(a.redeploy.enabled, true);
+    expect(a.up.enabled).toBe(false);
+    expect(a.down.enabled).toBe(true);
+    expect(a.redeploy.enabled).toBe(true);
   });
 
   it("disables down for stopped services", () => {
@@ -19,16 +18,16 @@ describe("actionAvailability", () => {
       "created",
     ]) {
       const a = actionAvailability(status);
-      assert.equal(a.down.enabled, false, status);
-      assert.equal(a.up.enabled, true, status);
+      expect(a.down.enabled, status).toBe(false);
+      expect(a.up.enabled, status).toBe(true);
     }
   });
 
   it("keeps everything enabled for transitional or unknown states", () => {
     for (const status of ["scaled-to-zero", "restarting", "unknown", "", null]) {
       const a = actionAvailability(status);
-      assert.equal(a.up.enabled, true, String(status));
-      assert.equal(a.down.enabled, true, String(status));
+      expect(a.up.enabled, String(status)).toBe(true);
+      expect(a.down.enabled, String(status)).toBe(true);
     }
   });
 });

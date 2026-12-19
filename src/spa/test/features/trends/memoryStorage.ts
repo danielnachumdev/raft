@@ -1,4 +1,4 @@
-/** In-memory ``localStorage`` stand-in for node:test. */
+/** In-memory ``localStorage`` stand-in for Vitest. */
 export function installMemoryStorage(): Map<string, string> {
   const memory = new Map<string, string>();
   globalThis.localStorage = {

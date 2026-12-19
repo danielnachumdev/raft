@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   intersectionObserverSupported,
   viewportVisible,
@@ -8,27 +7,21 @@ import {
 describe("viewportVisible", () => {
   it("follows intersection once an element is observed", () => {
     const base = { observed: true, supported: true };
-    assert.equal(viewportVisible({ ...base, intersecting: true }), true);
-    assert.equal(viewportVisible({ ...base, intersecting: false }), false);
+    expect(viewportVisible({ ...base, intersecting: true })).toBe(true);
+    expect(viewportVisible({ ...base, intersecting: false })).toBe(false);
   });
 
   it("stays visible before the element mounts", () => {
-    assert.equal(
-      viewportVisible({ observed: false, supported: true, intersecting: false }),
-      true,
-    );
+    expect(viewportVisible({ observed: false, supported: true, intersecting: false })).toBe(true);
   });
 
   it("stays visible without IntersectionObserver", () => {
-    assert.equal(
-      viewportVisible({ observed: true, supported: false, intersecting: false }),
-      true,
-    );
+    expect(viewportVisible({ observed: true, supported: false, intersecting: false })).toBe(true);
   });
 });
 
 describe("intersectionObserverSupported", () => {
   it("is false under node (no DOM)", () => {
-    assert.equal(intersectionObserverSupported(), false);
+    expect(intersectionObserverSupported()).toBe(false);
   });
 });

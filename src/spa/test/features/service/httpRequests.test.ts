@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   applyColumnResize,
   clampColumnWidth,
@@ -22,24 +21,15 @@ import {
 
 describe("HTTP request empty / idle copy", () => {
   it("treats scaled-to-zero and stopped as idle containers", () => {
-    assert.equal(isIdleContainerStatus("scaled-to-zero"), true);
-    assert.equal(isIdleContainerStatus("not running"), true);
-    assert.equal(isIdleContainerStatus("running"), false);
+    expect(isIdleContainerStatus("scaled-to-zero")).toBe(true);
+    expect(isIdleContainerStatus("not running")).toBe(true);
+    expect(isIdleContainerStatus("running")).toBe(false);
   });
 
   it("distinguishes retained-empty from ordinary empty", () => {
-    assert.match(
-      httpRequestsEmptyLabel({ scaledToZero: true, idleContainer: false }),
-      /retained HTTP requests/,
-    );
-    assert.match(
-      httpRequestsEmptyLabel({ scaledToZero: false, idleContainer: true }),
-      /retained HTTP requests/,
-    );
-    assert.equal(
-      httpRequestsEmptyLabel({ scaledToZero: false, idleContainer: false }),
-      "No recent HTTP requests for this service.",
-    );
+    expect(httpRequestsEmptyLabel({ scaledToZero: true, idleContainer: false })).toMatch(/retained HTTP requests/);
+    expect(httpRequestsEmptyLabel({ scaledToZero: false, idleContainer: true })).toMatch(/retained HTTP requests/);
+    expect(httpRequestsEmptyLabel({ scaledToZero: false, idleContainer: false })).toBe("No recent HTTP requests for this service.");
   });
 
   it("scaled hint says past rows still appear", () => {
@@ -47,49 +37,49 @@ describe("HTTP request empty / idle copy", () => {
       scaledToZero: true,
       idleContainer: false,
     });
-    assert.match(String(hint), /past edge requests still appear/i);
+    expect(String(hint)).toMatch(/past edge requests still appear/i);
   });
 });
 
 describe("HTTP request inspection helpers", () => {
   it("tones status classes", () => {
-    assert.equal(statusToneForCode(200), "ok");
-    assert.equal(statusToneForCode(301), "warn");
-    assert.equal(statusToneForCode(404), "bad");
-    assert.equal(statusToneForCode(500), "bad");
-    assert.equal(statusToneForCode(100), "muted");
+    expect(statusToneForCode(200)).toBe("ok");
+    expect(statusToneForCode(301)).toBe("warn");
+    expect(statusToneForCode(404)).toBe("bad");
+    expect(statusToneForCode(500)).toBe("bad");
+    expect(statusToneForCode(100)).toBe("muted");
   });
 
   it("formats latency and missing time", () => {
-    assert.equal(formatLatencyMs(1.2), "1.2 ms");
-    assert.equal(formatLatencyMs(42.6), "43 ms");
-    assert.equal(formatRequestTime(null), "—");
-    assert.equal(formatRequestTime("later"), "later");
+    expect(formatLatencyMs(1.2)).toBe("1.2 ms");
+    expect(formatLatencyMs(42.6)).toBe("43 ms");
+    expect(formatRequestTime(null)).toBe("—");
+    expect(formatRequestTime("later")).toBe("later");
     const now = Date.parse("2026-10-19T12:00:00Z");
-    assert.match(formatRequestTime("2026-10-19T11:59:30Z", now), /\d{2}.\d{2}.\d{2}/);
-    assert.notEqual(formatRequestTime("2026-10-10T11:59:30Z", now), formatRequestTime("2026-10-19T11:59:30Z", now));
-    assert.equal(formatRequestTimeFull(null), "");
-    assert.equal(formatRequestTimeFull("later"), "later");
-    assert.ok(formatRequestTimeFull("2026-10-19T11:59:30Z").length > 0);
+    expect(formatRequestTime("2026-10-19T11:59:30Z", now)).toMatch(/\d{2}.\d{2}.\d{2}/);
+    expect(formatRequestTime("2026-10-10T11:59:30Z", now)).not.toBe(formatRequestTime("2026-10-19T11:59:30Z", now));
+    expect(formatRequestTimeFull(null)).toBe("");
+    expect(formatRequestTimeFull("later")).toBe("later");
+    expect(formatRequestTimeFull("2026-10-19T11:59:30Z").length > 0).toBeTruthy();
   });
 });
 
 describe("HTTP request column resize helpers", () => {
   it("clamps widths to min and max", () => {
-    assert.equal(clampColumnWidth(10), MIN_COLUMN_WIDTH);
-    assert.equal(clampColumnWidth(9000), MAX_COLUMN_WIDTH);
-    assert.equal(clampColumnWidth(120.4), 120);
+    expect(clampColumnWidth(10)).toBe(MIN_COLUMN_WIDTH);
+    expect(clampColumnWidth(9000)).toBe(MAX_COLUMN_WIDTH);
+    expect(clampColumnWidth(120.4)).toBe(120);
   });
 
   it("applies horizontal drag delta to one column", () => {
     const start = defaultColumnWidths();
     const next = applyColumnResize(start, "ua", start.ua, 80);
-    assert.equal(next.ua, start.ua + 80);
-    assert.equal(next.path, start.path);
+    expect(next.ua).toBe(start.ua + 80);
+    expect(next.path).toBe(start.path);
   });
 
   it("sums column widths for table min-width / horizontal scroll", () => {
     const widths = defaultColumnWidths();
-    assert.equal(tableMinWidth(widths), Object.values(widths).reduce((a, b) => a + b, 0));
+    expect(tableMinWidth(widths)).toBe(Object.values(widths).reduce((a, b) => a + b, 0));
   });
 });

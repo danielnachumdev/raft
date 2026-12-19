@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   buildPerGroupSeries,
   isSingleLineAvg,
@@ -24,28 +23,25 @@ const sample = [
 
 describe("isSingleLineAvg", () => {
   it("is true only for avg_all", () => {
-    assert.equal(isSingleLineAvg("avg_all"), true);
-    assert.equal(isSingleLineAvg("avg_group"), false);
-    assert.equal(isSingleLineAvg("per_group"), false);
-    assert.equal(isSingleLineAvg("per_service"), false);
+    expect(isSingleLineAvg("avg_all")).toBe(true);
+    expect(isSingleLineAvg("avg_group")).toBe(false);
+    expect(isSingleLineAvg("per_group")).toBe(false);
+    expect(isSingleLineAvg("per_service")).toBe(false);
   });
 });
 
 describe("buildPerGroupSeries", () => {
   it("emits one mean series per selected group with all metric fields", () => {
     const got = buildPerGroupSeries(sample, ["demo", UNGROUPED_ID]);
-    assert.deepEqual(
-      got.map((s) => s.id),
-      ["group:demo", `group:${UNGROUPED_ID}`],
-    );
+    expect(got.map((s) => s.id)).toEqual(["group:demo", `group:${UNGROUPED_ID}`]);
     const demo = got[0];
-    assert.equal(demo.label, "demo");
-    assert.equal(demo.kind, "group");
-    assert.equal(demo.points[0].cpu_percent, 20);
-    assert.equal(demo.points[0].memory_used_percent, 50);
-    assert.equal(demo.points[1].cpu_percent, 30);
-    assert.equal(demo.points[1].memory_used_percent, 60);
-    assert.equal(got[1].points[0].cpu_percent, 50);
+    expect(demo.label).toBe("demo");
+    expect(demo.kind).toBe("group");
+    expect(demo.points[0].cpu_percent).toBe(20);
+    expect(demo.points[0].memory_used_percent).toBe(50);
+    expect(demo.points[1].cpu_percent).toBe(30);
+    expect(demo.points[1].memory_used_percent).toBe(60);
+    expect(got[1].points[0].cpu_percent).toBe(50);
   });
 });
 
@@ -57,12 +53,9 @@ describe("resolveVisibleSeries", () => {
       selected: null,
       activeIds: ["demo", UNGROUPED_ID],
     });
-    assert.equal(got.length, 2);
-    assert.deepEqual(
-      got.map((s) => s.id),
-      ["group:demo", `group:${UNGROUPED_ID}`],
-    );
-    assert.equal(got[0].points[0].cpu_percent, 20);
+    expect(got.length).toBe(2);
+    expect(got.map((s) => s.id)).toEqual(["group:demo", `group:${UNGROUPED_ID}`]);
+    expect(got[0].points[0].cpu_percent).toBe(20);
   });
 
   it("avg_group respects the group sidebar selection", () => {
@@ -72,8 +65,8 @@ describe("resolveVisibleSeries", () => {
       selected: ["demo"],
       activeIds: ["demo"],
     });
-    assert.equal(got.length, 1);
-    assert.equal(got[0].id, "group:demo");
+    expect(got.length).toBe(1);
+    expect(got[0].id).toBe("group:demo");
   });
 
   it("per_service filters by selected service ids", () => {
@@ -83,19 +76,13 @@ describe("resolveVisibleSeries", () => {
       selected: ["demo-web"],
       activeIds: ["demo-web"],
     });
-    assert.deepEqual(
-      got.map((s) => s.id),
-      ["demo-web"],
-    );
+    expect(got.map((s) => s.id)).toEqual(["demo-web"]);
   });
 });
 
 describe("seriesInGroups", () => {
   it("returns member services only", () => {
     const got = seriesInGroups(sample, ["demo"]);
-    assert.deepEqual(
-      got.map((s) => s.id),
-      ["demo-web", "demo-api"],
-    );
+    expect(got.map((s) => s.id)).toEqual(["demo-web", "demo-api"]);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { MetricsSeries } from "../../../../src/shared/api/index.ts";
 import {
   columnsForExport,
@@ -45,33 +44,33 @@ describe("encodeMetricsCsv", () => {
   it("matches the server resource header when no extras", () => {
     const text = encodeMetricsCsv([site]);
     const header = text.split("\n", 1)[0] ?? "";
-    assert.equal(header, SERVER_METRICS_CSV_COLUMNS.join(","));
-    assert.match(text, /demo-api,demo-api,container,app,demo,1.5,10/);
+    expect(header).toBe(SERVER_METRICS_CSV_COLUMNS.join(","));
+    expect(text).toMatch(/demo-api,demo-api,container,app,demo,1.5,10/);
   });
 
   it("appends HTTP metric columns after the server dialect", () => {
     const text = encodeMetricsCsv([site], { extraPointKeys: ["rps"] });
     const header = text.split("\n", 1)[0] ?? "";
-    assert.ok(header.startsWith(SERVER_METRICS_CSV_COLUMNS.join(",")));
-    assert.ok(header.endsWith(",rps"));
-    assert.match(text, /,42\n/);
+    expect(header.startsWith(SERVER_METRICS_CSV_COLUMNS.join(","))).toBeTruthy();
+    expect(header.endsWith(",rps")).toBeTruthy();
+    expect(text).toMatch(/,42\n/);
   });
 
   it("scopes rows to the series list passed in", () => {
     const text = encodeMetricsCsv([site]);
-    assert.ok(text.includes("demo-api"));
-    assert.equal(text.includes("raft-gate"), false);
+    expect(text.includes("demo-api")).toBeTruthy();
+    expect(text.includes("raft-gate")).toBe(false);
   });
 
   it("escapes commas and quotes in cells", () => {
-    assert.equal(escapeCsv('a,b'), '"a,b"');
-    assert.equal(escapeCsv('say "hi"'), '"say ""hi"""');
+    expect(escapeCsv('a,b')).toBe('"a,b"');
+    expect(escapeCsv('say "hi"')).toBe('"say ""hi"""');
   });
 });
 
 describe("columnsForExport", () => {
   it("dedupes extras and skips resource keys already in the dialect", () => {
-    assert.deepEqual(columnsForExport(["rps", "rps", "cpu_percent"]), [
+    expect(columnsForExport(["rps", "rps", "cpu_percent"])).toEqual([
       ...SERVER_METRICS_CSV_COLUMNS,
       "rps",
     ]);
@@ -107,14 +106,11 @@ describe("graphCsvPayload", () => {
       series: [site, other],
       available,
     });
-    assert.equal(title, "CPU");
-    assert.deepEqual(
-      series.map((s) => s.id),
-      ["demo-api"],
-    );
-    assert.ok(csv.includes("demo-api"));
-    assert.equal(csv.includes("raft-gate"), false);
-    assert.equal(csv.split("\n", 1)[0], SERVER_METRICS_CSV_COLUMNS.join(","));
+    expect(title).toBe("CPU");
+    expect(series.map((s) => s.id)).toEqual(["demo-api"]);
+    expect(csv.includes("demo-api")).toBeTruthy();
+    expect(csv.includes("raft-gate")).toBe(false);
+    expect(csv.split("\n", 1)[0]).toBe(SERVER_METRICS_CSV_COLUMNS.join(","));
   });
 
   it("adds rps column for an HTTP graph", () => {
@@ -138,7 +134,7 @@ describe("graphCsvPayload", () => {
       series: [site],
       available,
     });
-    assert.ok((csv.split("\n", 1)[0] ?? "").endsWith(",rps"));
-    assert.match(csv, /,42\n/);
+    expect((csv.split("\n", 1)[0] ?? "").endsWith(",rps")).toBeTruthy();
+    expect(csv).toMatch(/,42\n/);
   });
 });

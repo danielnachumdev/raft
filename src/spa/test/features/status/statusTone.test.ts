@@ -1,15 +1,14 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { statusTone } from "../../../src/features/status/model/statusTone.ts";
 
 describe("statusTone", () => {
   it("maps redeploying to warn (yellow chip)", () => {
-    assert.equal(statusTone("redeploying"), "warn");
-    assert.equal(statusTone("Redeploying"), "warn");
+    expect(statusTone("redeploying")).toBe("warn");
+    expect(statusTone("Redeploying")).toBe("warn");
   });
 
   it("keeps known intentional idle tones", () => {
-    assert.equal(statusTone("scaled-to-zero"), "idle");
-    assert.equal(statusTone("manual-stop"), "idle");
+    expect(statusTone("scaled-to-zero")).toBe("idle");
+    expect(statusTone("manual-stop")).toBe("idle");
   });
 });

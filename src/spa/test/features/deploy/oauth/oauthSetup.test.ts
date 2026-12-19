@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   forceOauthInstructions,
   needsOauthSetup,
@@ -19,14 +18,11 @@ describe("needsOauthSetup", () => {
       authenticated: false,
       oauth_configured: false,
     };
-    assert.equal(needsOauthSetup(session, null), true);
+    expect(needsOauthSetup(session, null)).toBe(true);
   });
 
   it("detects not-configured oauth_error text", () => {
-    assert.equal(
-      needsOauthSetup(null, "GitHub OAuth is not configured.\nFix: …"),
-      true,
-    );
+    expect(needsOauthSetup(null, "GitHub OAuth is not configured.\nFix: …")).toBe(true);
   });
 
   it("skips when configured and no matching error", () => {
@@ -34,13 +30,13 @@ describe("needsOauthSetup", () => {
       authenticated: false,
       oauth_configured: true,
     };
-    assert.equal(needsOauthSetup(session, "state mismatch"), false);
+    expect(needsOauthSetup(session, "state mismatch")).toBe(false);
   });
 });
 
 describe("forceOauthInstructions", () => {
   it("lets add-service re-show the checklist when configured", () => {
-    assert.equal(forceOauthInstructions("?instructions=1"), true);
+    expect(forceOauthInstructions("?instructions=1")).toBe(true);
   });
 });
 
@@ -49,7 +45,7 @@ describe("oauthErrorFromSearch", () => {
     const msg = oauthErrorFromSearch(
       "?oauth_error=" + encodeURIComponent("GitHub OAuth is not configured."),
     );
-    assert.match(msg || "", /not configured/);
+    expect(msg || "").toMatch(/not configured/);
   });
 });
 
@@ -62,16 +58,10 @@ describe("oauthSetupHints", () => {
       callback_url: "http://127.0.0.1:8787/api/github/callback",
     });
     const parsed = new URL(url);
-    assert.equal(parsed.pathname, "/settings/applications/new");
-    assert.equal(parsed.searchParams.get("oauth_application[name]"), "raft serve");
-    assert.equal(
-      parsed.searchParams.get("oauth_application[url]"),
-      "http://127.0.0.1:8787/",
-    );
-    assert.equal(
-      parsed.searchParams.get("oauth_application[callback_url]"),
-      "http://127.0.0.1:8787/api/github/callback",
-    );
+    expect(parsed.pathname).toBe("/settings/applications/new");
+    expect(parsed.searchParams.get("oauth_application[name]")).toBe("raft serve");
+    expect(parsed.searchParams.get("oauth_application[url]")).toBe("http://127.0.0.1:8787/");
+    expect(parsed.searchParams.get("oauth_application[callback_url]")).toBe("http://127.0.0.1:8787/api/github/callback");
   });
 
   it("resolves concrete checklist values from config", () => {
@@ -84,24 +74,22 @@ describe("oauthSetupHints", () => {
         application_name: DEFAULT_APPLICATION_NAME,
         description: "Public raft dashboard — temporary GitHub login.",
         oauth_app_url: "https://github.com/settings/applications/new?x=1",
+        docs_url: "https://docs.github.com/en/apps/oauth-apps",
         settings_path: "/tmp/settings.yaml",
         enable_device_flow: false,
         expire_user_access_tokens: false,
       },
       null,
     );
-    assert.equal(hints.application_name, DEFAULT_APPLICATION_NAME);
-    assert.equal(hints.homepage_url, "https://ops.example.com/");
-    assert.equal(
-      hints.callback_url,
-      "https://ops.example.com/api/github/callback",
-    );
-    assert.equal(hints.enable_device_flow, false);
-    assert.equal(hints.expire_user_access_tokens, false);
-    assert.match(hints.oauth_app_url, /applications\/new/);
+    expect(hints.application_name).toBe(DEFAULT_APPLICATION_NAME);
+    expect(hints.homepage_url).toBe("https://ops.example.com/");
+    expect(hints.callback_url).toBe("https://ops.example.com/api/github/callback");
+    expect(hints.enable_device_flow).toBe(false);
+    expect(hints.expire_user_access_tokens).toBe(false);
+    expect(hints.oauth_app_url).toMatch(/applications\/new/);
   });
 
   it("falls back to localhost origin when window is loopback", () => {
-    assert.equal(defaultOauthOrigin(8787), "http://127.0.0.1:8787");
+    expect(defaultOauthOrigin(8787)).toBe("http://127.0.0.1:8787");
   });
 });

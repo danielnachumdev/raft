@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   EVENT_KIND_GROUPS,
   eventTone,
@@ -12,17 +11,17 @@ const row = (ts: string, kind = "deploy.apply") => ({ ts, kind, summary: kind })
 
 describe("eventTone", () => {
   it("maps known kinds and defaults to neutral", () => {
-    assert.equal(eventTone("alert.fired"), "bad");
-    assert.equal(eventTone("alert.resolved"), "ok");
-    assert.equal(eventTone("service.down"), "warn");
-    assert.equal(eventTone("scale.wake"), "idle");
-    assert.equal(eventTone("firewall.apply"), "neutral");
+    expect(eventTone("alert.fired")).toBe("bad");
+    expect(eventTone("alert.resolved")).toBe("ok");
+    expect(eventTone("service.down")).toBe("warn");
+    expect(eventTone("scale.wake")).toBe("idle");
+    expect(eventTone("firewall.apply")).toBe("neutral");
   });
 
   it("lists every toned kind in a filter group", () => {
     const listed = new Set(EVENT_KIND_GROUPS.flatMap((g) => g.kinds));
     for (const kind of ["alert.fired", "scale.idle_stop", "stack.purge"]) {
-      assert.ok(listed.has(kind), kind);
+      expect(listed.has(kind), kind).toBeTruthy();
     }
   });
 });
@@ -40,31 +39,28 @@ describe("groupEventsByDay", () => {
       ],
       now,
     );
-    assert.deepEqual(
-      groups.map((g) => [g.label === "Today" || g.label === "Yesterday" ? g.label : "date", g.rows.length]),
-      [
+    expect(groups.map((g) => [g.label === "Today" || g.label === "Yesterday" ? g.label : "date", g.rows.length])).toEqual([
         ["Today", 2],
         ["Yesterday", 1],
         ["date", 1],
-      ],
-    );
-    assert.equal(groups[0].rows[0].kind, "stack.purge");
+      ]);
+    expect(groups[0].rows[0].kind).toBe("stack.purge");
   });
 
   it("keeps unparseable timestamps in their own bucket", () => {
     const groups = groupEventsByDay([row("not-a-date")], now);
-    assert.equal(groups[0].label, "Unknown date");
+    expect(groups[0].label).toBe("Unknown date");
   });
 });
 
 describe("formatClock / formatFull", () => {
   it("pass through unparseable input", () => {
-    assert.equal(formatClock("nope"), "nope");
-    assert.equal(formatFull("nope"), "nope");
+    expect(formatClock("nope")).toBe("nope");
+    expect(formatFull("nope")).toBe("nope");
   });
 
   it("format parseable timestamps", () => {
-    assert.match(formatClock("2026-10-19T12:34:56Z"), /\d{2}.\d{2}.\d{2}/);
-    assert.ok(formatFull("2026-10-19T12:34:56Z").length > 0);
+    expect(formatClock("2026-10-19T12:34:56Z")).toMatch(/\d{2}.\d{2}.\d{2}/);
+    expect(formatFull("2026-10-19T12:34:56Z").length > 0).toBeTruthy();
   });
 });

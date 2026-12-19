@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   CachedResourceProxy,
   DEFAULT_RESOURCE_CACHE_TTL_MS,
@@ -10,13 +9,13 @@ import {
 
 describe("resourceId", () => {
   it("formats namespace:key", () => {
-    assert.equal(resourceIdString(resourceId("fw", "doc")), "fw:doc");
+    expect(resourceIdString(resourceId("fw", "doc"))).toBe("fw:doc");
   });
 });
 
 describe("ResourceCache", () => {
   it("defaults ttl to 10 minutes", async () => {
-    assert.equal(DEFAULT_RESOURCE_CACHE_TTL_MS, 10 * 60 * 1000);
+    expect(DEFAULT_RESOURCE_CACHE_TTL_MS).toBe(10 * 60 * 1000);
 
     let now = 1_000;
     const cache = new ResourceCache({ now: () => now });
@@ -29,15 +28,15 @@ describe("ResourceCache", () => {
       },
     };
 
-    assert.equal(await cache.readThrough(id, source), 1);
+    expect(await cache.readThrough(id, source)).toBe(1);
     now = 1_000 + DEFAULT_RESOURCE_CACHE_TTL_MS;
-    assert.equal(await cache.readThrough(id, source), 1);
-    assert.equal(reads, 1);
+    expect(await cache.readThrough(id, source)).toBe(1);
+    expect(reads).toBe(1);
 
     now = 1_000 + DEFAULT_RESOURCE_CACHE_TTL_MS + 1;
-    assert.equal(cache.peek(id), null);
-    assert.equal(await cache.readThrough(id, source), 2);
-    assert.equal(reads, 2);
+    expect(cache.peek(id)).toBe(null);
+    expect(await cache.readThrough(id, source)).toBe(2);
+    expect(reads).toBe(2);
   });
 
   it("misses then stores a read-through", async () => {
@@ -51,14 +50,14 @@ describe("ResourceCache", () => {
       },
     };
 
-    assert.equal(cache.peek(id), null);
+    expect(cache.peek(id)).toBe(null);
     const first = await cache.readThrough(id, source);
-    assert.deepEqual(first, { n: 1 });
-    assert.equal(reads, 1);
+    expect(first).toEqual({ n: 1 });
+    expect(reads).toBe(1);
 
     const second = await cache.readThrough(id, source);
-    assert.deepEqual(second, { n: 1 });
-    assert.equal(reads, 1);
+    expect(second).toEqual({ n: 1 });
+    expect(reads).toBe(1);
   });
 
   it("expires entries after ttl", async () => {
@@ -73,12 +72,12 @@ describe("ResourceCache", () => {
       },
     };
 
-    assert.equal(await cache.readThrough(id, source), 1);
+    expect(await cache.readThrough(id, source)).toBe(1);
     now = 1_050;
-    assert.equal(await cache.readThrough(id, source), 1);
+    expect(await cache.readThrough(id, source)).toBe(1);
     now = 1_101;
-    assert.equal(cache.peek(id), null);
-    assert.equal(await cache.readThrough(id, source), 2);
+    expect(cache.peek(id)).toBe(null);
+    expect(await cache.readThrough(id, source)).toBe(2);
   });
 
   it("invalidates one key or a whole namespace", () => {
@@ -88,12 +87,12 @@ describe("ResourceCache", () => {
     cache.set(resourceId("b", "1"), "z");
 
     cache.invalidate(resourceId("a", "1"));
-    assert.equal(cache.peek(resourceId("a", "1")), null);
-    assert.equal(cache.peek(resourceId("a", "2")), "y");
+    expect(cache.peek(resourceId("a", "1"))).toBe(null);
+    expect(cache.peek(resourceId("a", "2"))).toBe("y");
 
     cache.invalidateNamespace("a");
-    assert.equal(cache.peek(resourceId("a", "2")), null);
-    assert.equal(cache.peek(resourceId("b", "1")), "z");
+    expect(cache.peek(resourceId("a", "2"))).toBe(null);
+    expect(cache.peek(resourceId("b", "1"))).toBe("z");
   });
 });
 
@@ -111,24 +110,24 @@ describe("CachedResourceProxy CRUD", () => {
       },
     });
 
-    assert.deepEqual(await proxy.read(), ["a"]);
-    assert.deepEqual(await proxy.read(), ["a"]);
-    assert.equal(reads, 1);
+    expect(await proxy.read()).toEqual(["a"]);
+    expect(await proxy.read()).toEqual(["a"]);
+    expect(reads).toBe(1);
 
     await proxy.write(async () => {
       remote = ["a", "b"];
       return [...remote];
     });
-    assert.deepEqual(await proxy.read(), ["a", "b"]);
-    assert.equal(reads, 1);
+    expect(await proxy.read()).toEqual(["a", "b"]);
+    expect(reads).toBe(1);
 
     await proxy.mutateAndInvalidate(async () => {
       remote = ["a"];
       return { ok: true as const, deleted: "b" };
     });
-    assert.equal(cache.peek(id), null);
-    assert.deepEqual(await proxy.read(), ["a"]);
-    assert.equal(reads, 2);
+    expect(cache.peek(id)).toBe(null);
+    expect(await proxy.read()).toEqual(["a"]);
+    expect(reads).toBe(2);
   });
 
   it("refresh bypasses ttl and replaces the entry", async () => {
@@ -139,9 +138,9 @@ describe("CachedResourceProxy CRUD", () => {
       read: async () => value,
     });
 
-    assert.equal(await proxy.read(), 1);
+    expect(await proxy.read()).toBe(1);
     value = 2;
-    assert.equal(await proxy.refresh(), 2);
-    assert.equal(await proxy.read(), 2);
+    expect(await proxy.refresh()).toBe(2);
+    expect(await proxy.read()).toBe(2);
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { DashboardKitContract } from "../../../src/shared/dashboard-kit/model/types.ts";
 import { scopeFromVariables } from "../../../src/shared/dashboard-kit/model/variables.ts";
 
@@ -10,9 +9,9 @@ describe("dashboard-kit embed contract", () => {
       mode: "edit",
       chrome: { title: "Trends", showDashboardPicker: true },
     };
-    assert.equal(overview.embedId, "trends");
-    assert.equal(overview.mode, "edit");
-    assert.equal(overview.chrome?.showDashboardPicker, true);
+    expect(overview.embedId).toBe("trends");
+    expect(overview.mode).toBe("edit");
+    expect(overview.chrome?.showDashboardPicker).toBe(true);
   });
 
   it("documents the service embed shape reserved for follow-on migration", () => {
@@ -28,7 +27,7 @@ describe("dashboard-kit embed contract", () => {
         downloadServices: ["demo-api"],
       },
     };
-    assert.deepEqual(service.scope, { services: ["demo-api"] });
-    assert.equal(service.chrome?.showDashboardPicker, false);
+    expect(service.scope).toEqual({ services: ["demo-api"] });
+    expect(service.chrome?.showDashboardPicker).toBe(false);
   });
 });

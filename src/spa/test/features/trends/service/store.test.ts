@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { defaultRangeState } from "../../../../src/features/trends/range/index.ts";
 import {
   blankServiceDraft,
@@ -20,39 +19,36 @@ import { installMemoryStorage } from "../memoryStorage.ts";
 describe("default service Trends layout", () => {
   it("ships six half-width graphs pinned to the service", () => {
     const panels = defaultServicePanels("demo-api");
-    assert.deepEqual(
-      panels.map((p) => p.metricIds),
-      [
+    expect(panels.map((p) => p.metricIds)).toEqual([
         ["cpu_percent"],
         ["memory_used_percent"],
         ["rps"],
         ["duration_p95_ms"],
         ["status_4xx", "status_5xx"],
         ["network_rx_bytes", "network_tx_bytes"],
-      ],
-    );
-    assert.ok(panels.every((p) => p.size === "half"));
-    assert.ok(panels.every((p) => p.viewMode === "per_service"));
-    assert.ok(panels.every((p) => p.selected?.length === 1 && p.selected[0] === "demo-api"));
-    assert.equal(new Set(panels.map((p) => p.id)).size, panels.length);
+      ]);
+    expect(panels.every((p) => p.size === "half")).toBeTruthy();
+    expect(panels.every((p) => p.viewMode === "per_service")).toBeTruthy();
+    expect(panels.every((p) => p.selected?.length === 1 && p.selected[0] === "demo-api")).toBeTruthy();
+    expect(new Set(panels.map((p) => p.id)).size).toBe(panels.length);
   });
 
   it("returns fresh copies (no shared mutable state)", () => {
     const a = defaultServicePanels("demo-api");
     a[0].metricIds.push("pids");
     a[0].selected!.push("other");
-    assert.deepEqual(defaultServicePanels("demo-api")[0].metricIds, ["cpu_percent"]);
-    assert.deepEqual(defaultServicePanels("demo-api")[0].selected, ["demo-api"]);
+    expect(defaultServicePanels("demo-api")[0].metricIds).toEqual(["cpu_percent"]);
+    expect(defaultServicePanels("demo-api")[0].selected).toEqual(["demo-api"]);
   });
 
   it("defaults the range to the 1h preset", () => {
-    assert.deepEqual(defaultServiceLayout("demo-api").range, defaultRangeState());
+    expect(defaultServiceLayout("demo-api").range).toEqual(defaultRangeState());
   });
 
   it("blank add draft is already pinned", () => {
     const draft = blankServiceDraft("demo-web");
-    assert.deepEqual(draft.selected, ["demo-web"]);
-    assert.equal(draft.viewMode, "per_service");
+    expect(draft.selected).toEqual(["demo-web"]);
+    expect(draft.viewMode).toBe("per_service");
   });
 });
 
@@ -62,15 +58,15 @@ describe("service Trends store parse / persist", () => {
     const layout = defaultServiceLayout("demo-api", 1_700_000_000_000);
     const store = putServiceLayout(emptyServiceTrendsStore(), "demo-api", layout);
     saveServiceTrendsStore(store);
-    assert.deepEqual(loadServiceTrendsStore(), store);
-    assert.ok(localStorage.getItem(SERVICE_TRENDS_STORAGE_KEY));
+    expect(loadServiceTrendsStore()).toEqual(store);
+    expect(localStorage.getItem(SERVICE_TRENDS_STORAGE_KEY)).toBeTruthy();
   });
 
   it("rejects corrupt or foreign payloads", () => {
-    assert.equal(parseServiceTrendsStore(null), null);
-    assert.equal(parseServiceTrendsStore("nope"), null);
-    assert.equal(parseServiceTrendsStore({ version: 2, services: {} }), null);
-    assert.equal(parseServiceTrendsStore({ version: 1 }), null);
+    expect(parseServiceTrendsStore(null)).toBe(null);
+    expect(parseServiceTrendsStore("nope")).toBe(null);
+    expect(parseServiceTrendsStore({ version: 2, services: {} })).toBe(null);
+    expect(parseServiceTrendsStore({ version: 1 })).toBe(null);
   });
 
   it("drops invalid layouts and keeps valid ones", () => {
@@ -87,18 +83,15 @@ describe("service Trends store parse / persist", () => {
         },
       },
     })!;
-    assert.deepEqual(Object.keys(got.services).sort(), ["demo-api", "demo-web"]);
-    assert.deepEqual(
-      got.services["demo-web"].panels.map((p) => p.id),
-      [good.panels[0].id],
-    );
+    expect(Object.keys(got.services).sort()).toEqual(["demo-api", "demo-web"]);
+    expect(got.services["demo-web"].panels.map((p) => p.id)).toEqual([good.panels[0].id]);
   });
 
   it("layoutForService returns defaults when unsaved", () => {
     const store = emptyServiceTrendsStore();
     const layout = layoutForService(store, "demo-api", 1_700_000_000_000);
-    assert.equal(layout.panels.length, 6);
-    assert.deepEqual(layout.panels[0].selected, ["demo-api"]);
+    expect(layout.panels.length).toBe(6);
+    expect(layout.panels[0].selected).toEqual(["demo-api"]);
   });
 
   it("layoutForService returns a copy of a saved layout", () => {
@@ -107,13 +100,13 @@ describe("service Trends store parse / persist", () => {
     const store = putServiceLayout(emptyServiceTrendsStore(), "demo-api", saved);
     const got = layoutForService(store, "demo-api");
     got.panels[0].title = "mutated";
-    assert.equal(store.services["demo-api"].panels[0].title, "Custom CPU");
+    expect(store.services["demo-api"].panels[0].title).toBe("Custom CPU");
   });
 
   it("falls back to empty store on corrupt localStorage", () => {
     const memory = installMemoryStorage();
     memory.set(SERVICE_TRENDS_STORAGE_KEY, "{not-json");
-    assert.deepEqual(loadServiceTrendsStore(), emptyServiceTrendsStore());
+    expect(loadServiceTrendsStore()).toEqual(emptyServiceTrendsStore());
   });
 });
 
@@ -129,8 +122,8 @@ describe("pin to service", () => {
       },
       "demo-api",
     );
-    assert.equal(pinned.viewMode, "per_service");
-    assert.deepEqual(pinned.selected, ["demo-api"]);
+    expect(pinned.viewMode).toBe("per_service");
+    expect(pinned.selected).toEqual(["demo-api"]);
   });
 
   it("re-pins every panel on a layout", () => {
@@ -138,10 +131,8 @@ describe("pin to service", () => {
     layout.panels[0].selected = ["other"];
     layout.panels[0].viewMode = "avg_group";
     const pinned = pinLayoutToService(layout, "demo-api");
-    assert.ok(
-      pinned.panels.every(
+    expect(pinned.panels.every(
         (p) => p.viewMode === "per_service" && p.selected?.[0] === "demo-api",
-      ),
-    );
+      )).toBeTruthy();
   });
 });

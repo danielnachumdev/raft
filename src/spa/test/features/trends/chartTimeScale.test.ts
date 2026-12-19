@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   bridgeMissingSeriesValues,
   clipRowsToDomain,
@@ -20,11 +19,11 @@ import { isIsolatedSeriesPoint } from "../../../src/features/trends/chart/isolat
 describe("toEpochMs", () => {
   it("parses ISO timestamps", () => {
     const ms = toEpochMs("2026-10-03T18:24:00.000Z");
-    assert.equal(ms, Date.parse("2026-10-03T18:24:00.000Z"));
+    expect(ms).toBe(Date.parse("2026-10-03T18:24:00.000Z"));
   });
 
   it("returns null for invalid input", () => {
-    assert.equal(toEpochMs("not-a-date"), null);
+    expect(toEpochMs("not-a-date")).toBe(null);
   });
 });
 
@@ -32,34 +31,28 @@ describe("windowDomain", () => {
   it("spans windowSeconds ending at endMs", () => {
     const end = Date.parse("2026-10-03T19:00:00.000Z");
     const domain = windowDomain(900, end);
-    assert.equal(domain.endMs, end);
-    assert.equal(domain.startMs, end - 900_000);
+    expect(domain.endMs).toBe(end);
+    expect(domain.startMs).toBe(end - 900_000);
   });
 });
 
 describe("chartEndMs", () => {
   it("follows now for rolling lookback", () => {
     const now = Date.parse("2026-10-06T12:00:00.000Z");
-    assert.equal(
-      chartEndMs({
+    expect(chartEndMs({
         rolling: true,
         nowMs: now,
         rangeEndIso: "2026-10-06T11:00:00.000Z",
-      }),
-      now,
-    );
+      })).toBe(now);
   });
 
   it("pins point-in-time to payload end", () => {
     const iso = "2026-10-05T11:00:00.000Z";
-    assert.equal(
-      chartEndMs({
+    expect(chartEndMs({
         rolling: false,
         nowMs: Date.parse("2026-10-06T12:00:00.000Z"),
         rangeEndIso: iso,
-      }),
-      Date.parse(iso),
-    );
+      })).toBe(Date.parse(iso));
   });
 });
 
@@ -76,10 +69,7 @@ describe("clipRowsToDomain", () => {
       ],
       domain,
     );
-    assert.deepEqual(
-      rows.map((r) => r.v),
-      [2, 3],
-    );
+    expect(rows.map((r) => r.v)).toEqual([2, 3]);
   });
 });
 
@@ -92,7 +82,7 @@ describe("inferGapMs", () => {
       t: `t${i}`,
       value: i,
     }));
-    assert.equal(inferGapMs(points), 360_000);
+    expect(inferGapMs(points)).toBe(360_000);
   });
 
   it("caps short-series cadence so a lone jump still breaks", () => {
@@ -101,17 +91,11 @@ describe("inferGapMs", () => {
       { ts: t0, t: "a", value: 1 },
       { ts: t0 + 300_000, t: "b", value: 2 },
     ];
-    assert.equal(
-      inferGapMs(points),
-      DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER,
-    );
+    expect(inferGapMs(points)).toBe(DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER);
   });
 
   it("falls back to 2×60s with fewer than two samples", () => {
-    assert.equal(
-      inferGapMs([{ ts: 1, t: "a", value: 1 }]),
-      DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER,
-    );
+    expect(inferGapMs([{ ts: 1, t: "a", value: 1 }])).toBe(DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER);
   });
 });
 
@@ -125,16 +109,14 @@ describe("withGapBreaks", () => {
       { ts: t1, t: "b", value: 2 },
       { ts: t2, t: "c", value: 3 },
     ]);
-    assert.equal(out.length, 4);
-    assert.equal(out[0].value, 1);
-    assert.equal(out[1].value, 2);
-    assert.equal(out[2].value, null);
-    assert.equal(out[2].ts, t1 + 1);
-    assert.equal(out[3].value, 3);
-    assert.ok(
-      t2 - t1 >
-        DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER,
-    );
+    expect(out.length).toBe(4);
+    expect(out[0].value).toBe(1);
+    expect(out[1].value).toBe(2);
+    expect(out[2].value).toBe(null);
+    expect(out[2].ts).toBe(t1 + 1);
+    expect(out[3].value).toBe(3);
+    expect(t2 - t1 >
+        DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER).toBeTruthy();
   });
 
   it("does not break adjacent minute samples", () => {
@@ -144,8 +126,8 @@ describe("withGapBreaks", () => {
       { ts: t0, t: "a", value: 1 },
       { ts: t1, t: "b", value: 2 },
     ]);
-    assert.equal(out.length, 2);
-    assert.equal(out.every((p) => p.value !== null), true);
+    expect(out.length).toBe(2);
+    expect(out.every((p) => p.value !== null)).toBe(true);
   });
 });
 
@@ -157,7 +139,7 @@ describe("bridgeMissingSeriesValues", () => {
       { ts: 2, demo: 30 },
     ];
     bridgeMissingSeriesValues(rows, ["demo"]);
-    assert.equal(rows[1].demo, 20);
+    expect(rows[1].demo).toBe(20);
   });
 
   it("does not fill across explicit null", () => {
@@ -167,7 +149,7 @@ describe("bridgeMissingSeriesValues", () => {
       { ts: 2, demo: 30 },
     ];
     bridgeMissingSeriesValues(rows, ["demo"]);
-    assert.equal(rows[1].demo, null);
+    expect(rows[1].demo).toBe(null);
   });
 });
 
@@ -196,13 +178,13 @@ describe("mergeTimedRows", () => {
       DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER,
     );
     const tsList = rows.map((r) => Number(r.ts));
-    assert.deepEqual(tsList, [t0, t1, t1 + 1, t2]);
-    assert.equal(rows[0].v0, 10);
-    assert.equal(rows[1].v0, 11);
-    assert.equal(rows[1].v1, 20);
-    assert.equal(rows[2].v0, null);
-    assert.equal(rows[3].v0, 12);
-    assert.equal(rows[3].v1, undefined);
+    expect(tsList).toEqual([t0, t1, t1 + 1, t2]);
+    expect(rows[0].v0).toBe(10);
+    expect(rows[1].v0).toBe(11);
+    expect(rows[1].v1).toBe(20);
+    expect(rows[2].v0).toBe(null);
+    expect(rows[3].v0).toBe(12);
+    expect(rows[3].v1).toBe(undefined);
   });
 
   it("keeps dense multi-series connected (~60s scrapes)", () => {
@@ -217,13 +199,13 @@ describe("mergeTimedRows", () => {
       { key: "demo_api", points: points(10) },
       { key: "demo_web", points: points(20) },
     ]);
-    assert.equal(rows.length, 5);
+    expect(rows.length).toBe(5);
     for (let i = 0; i < rows.length; i++) {
-      assert.equal(isIsolatedSeriesPoint(rows, "demo_api", i), false);
-      assert.equal(isIsolatedSeriesPoint(rows, "demo_web", i), false);
+      expect(isIsolatedSeriesPoint(rows, "demo_api", i)).toBe(false);
+      expect(isIsolatedSeriesPoint(rows, "demo_web", i)).toBe(false);
     }
-    assert.equal(countSegments(rows, "demo_api"), 1);
-    assert.equal(countSegments(rows, "demo_web"), 1);
+    expect(countSegments(rows, "demo_api")).toBe(1);
+    expect(countSegments(rows, "demo_web")).toBe(1);
   });
 
   it("null on one series does not break others", () => {
@@ -246,8 +228,8 @@ describe("mergeTimedRows", () => {
         ],
       },
     ]);
-    assert.equal(countSegments(rows, "demo_api"), 1);
-    assert.equal(rows.every((r) => r.demo_idle === null), true);
+    expect(countSegments(rows, "demo_api")).toBe(1);
+    expect(rows.every((r) => r.demo_idle === null)).toBe(true);
   });
 
   it("true gap breaks only that series; neighbors stay connected", () => {
@@ -269,15 +251,12 @@ describe("mergeTimedRows", () => {
       ],
       DEFAULT_SAMPLE_INTERVAL_MS * GAP_INTERVAL_MULTIPLIER,
     );
-    assert.equal(countSegments(rows, "demo_api"), 1);
-    assert.equal(countSegments(rows, "demo_sparse"), 2);
-    assert.ok(rows.some((r) => r.demo_sparse === null));
-    assert.equal(
-      rows.filter((r) => r.demo_sparse === null).every(
+    expect(countSegments(rows, "demo_api")).toBe(1);
+    expect(countSegments(rows, "demo_sparse")).toBe(2);
+    expect(rows.some((r) => r.demo_sparse === null)).toBeTruthy();
+    expect(rows.filter((r) => r.demo_sparse === null).every(
         (r) => typeof r.demo_api === "number",
-      ),
-      true,
-    );
+      )).toBe(true);
   });
 
   it("connects downsampled cadence when gapMs is inferred", () => {
@@ -289,8 +268,8 @@ describe("mergeTimedRows", () => {
       value: i,
     }));
     const rows = mergeTimedRows([{ key: "demo_api", points }]);
-    assert.equal(rows.length, 4);
-    assert.equal(countSegments(rows, "demo_api"), 1);
+    expect(rows.length).toBe(4);
+    expect(countSegments(rows, "demo_api")).toBe(1);
   });
 });
 
@@ -317,13 +296,13 @@ function countSegments(
 
 describe("timeAxisTicks", () => {
   it("uses one-minute steps for a 15m window", () => {
-    assert.equal(tickStepMs(900_000), 60_000);
+    expect(tickStepMs(900_000)).toBe(60_000);
     const end = Date.parse("2026-10-03T19:00:00.000Z");
     const domain = windowDomain(900, end);
     const ticks = timeAxisTicks(domain);
-    assert.ok(ticks.length >= 14 && ticks.length <= 16);
+    expect(ticks.length >= 14 && ticks.length <= 16).toBeTruthy();
     for (let i = 1; i < ticks.length; i++) {
-      assert.equal(ticks[i] - ticks[i - 1], 60_000);
+      expect(ticks[i] - ticks[i - 1]).toBe(60_000);
     }
   });
 });

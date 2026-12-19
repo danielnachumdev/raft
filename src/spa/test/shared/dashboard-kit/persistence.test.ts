@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { createLocalStorageAdapter } from "../../../src/shared/dashboard-kit/model/persistence.ts";
 import { installMemoryStorage } from "../../features/trends/memoryStorage.ts";
 
@@ -14,11 +13,11 @@ describe("dashboard-kit persistence adapter", () => {
           : null,
       fallback: () => ({ n: 0 }),
     });
-    assert.deepEqual(adapter.load(), { n: 0 });
+    expect(adapter.load()).toEqual({ n: 0 });
     memory.set("raft-serve-kit-test", "{not-json");
     // setItem via map bypasses JSON; write corrupt through localStorage API
     localStorage.setItem("raft-serve-kit-test", "{not-json");
-    assert.deepEqual(adapter.load(), { n: 0 });
+    expect(adapter.load()).toEqual({ n: 0 });
   });
 
   it("round-trips a valid payload", () => {
@@ -32,6 +31,6 @@ describe("dashboard-kit persistence adapter", () => {
       fallback: () => ({ n: 0 }),
     });
     adapter.save({ n: 7 });
-    assert.deepEqual(adapter.load(), { n: 7 });
+    expect(adapter.load()).toEqual({ n: 7 });
   });
 });

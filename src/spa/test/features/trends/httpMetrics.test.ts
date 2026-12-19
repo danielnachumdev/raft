@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   HTTP_METRICS,
   RESOURCE_METRICS,
@@ -11,9 +10,9 @@ import {
 
 describe("HTTP trend metrics catalog", () => {
   it("keeps resource and HTTP planes distinct", () => {
-    assert.equal(RESOURCE_METRICS.every((m) => m.plane === "resources"), true);
-    assert.equal(HTTP_METRICS.every((m) => m.plane === "http"), true);
-    assert.equal(RUNTIME_METRICS.length, RESOURCE_METRICS.length + HTTP_METRICS.length);
+    expect(RESOURCE_METRICS.every((m) => m.plane === "resources")).toBe(true);
+    expect(HTTP_METRICS.every((m) => m.plane === "http")).toBe(true);
+    expect(RUNTIME_METRICS.length).toBe(RESOURCE_METRICS.length + HTTP_METRICS.length);
   });
 
   it("reads HTTP point fields", () => {
@@ -23,13 +22,13 @@ describe("HTTP trend metrics catalog", () => {
       duration_p95_ms: 42,
       status_5xx: 0,
     };
-    assert.equal(runtimePointValue(point, "rps"), 1.5);
-    assert.equal(runtimePointValue(point, "duration_p95_ms"), 42);
-    assert.equal(runtimePointValue(point, "cpu_percent" as RuntimeMetricId), null);
+    expect(runtimePointValue(point, "rps")).toBe(1.5);
+    expect(runtimePointValue(point, "duration_p95_ms")).toBe(42);
+    expect(runtimePointValue(point, "cpu_percent" as RuntimeMetricId)).toBe(null);
   });
 
   it("formats duration and rate types", () => {
-    assert.equal(formatRuntimeValue(12.34, "duration"), "12.3 ms");
-    assert.equal(formatRuntimeValue(2.5, "rate"), "2.50/s");
+    expect(formatRuntimeValue(12.34, "duration")).toBe("12.3 ms");
+    expect(formatRuntimeValue(2.5, "rate")).toBe("2.50/s");
   });
 });

@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   defaultPanelKind,
   isRenderableKind,
@@ -33,7 +32,7 @@ describe("dashboard-kit query model", () => {
       viewMode: "per_service",
       selected: ["demo-api"],
     });
-    assert.deepEqual(q, {
+    expect(q).toEqual({
       metricIds: ["cpu_percent", "rps"],
       viewMode: "per_service",
       selected: ["demo-api"],
@@ -42,11 +41,11 @@ describe("dashboard-kit query model", () => {
 
   it("unions planes once for the shared fetch (same as #238)", () => {
     const queries = defaultPanels().map((p) => panelQueryFromGraph(p));
-    assert.deepEqual(planesForQueries(queries), ["resources", "http"]);
+    expect(planesForQueries(queries)).toEqual(["resources", "http"]);
     const httpOnly: MetricsPanelQuery[] = [
       { metricIds: ["rps"], viewMode: "per_service", selected: null },
     ];
-    assert.deepEqual(planesForQueries(httpOnly), ["http"]);
+    expect(planesForQueries(httpOnly)).toEqual(["http"]);
   });
 
   it("resolves a query against shared plane data", () => {
@@ -64,13 +63,13 @@ describe("dashboard-kit query model", () => {
       { metricIds: ["cpu_percent"], viewMode: "per_service", selected: ["demo-api"] },
       data,
     );
-    assert.deepEqual(view.visible.map((s) => s.id), ["demo-api"]);
+    expect(view.visible.map((s) => s.id)).toEqual(["demo-api"]);
   });
 
   it("treats timeseries as the only renderable kind in v1", () => {
-    assert.equal(defaultPanelKind(), "timeseries");
-    assert.equal(isRenderableKind(undefined), true);
-    assert.equal(isRenderableKind("timeseries"), true);
-    assert.equal(isRenderableKind("stat"), false);
+    expect(defaultPanelKind()).toBe("timeseries");
+    expect(isRenderableKind(undefined)).toBe(true);
+    expect(isRenderableKind("timeseries")).toBe(true);
+    expect(isRenderableKind("stat")).toBe(false);
   });
 });

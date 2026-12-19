@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { GraphEvent, MetricsSeries } from "../../../src/shared/api/index.ts";
 import { mergeTimedRows } from "../../../src/features/trends/chart/chartTimeScale.ts";
 import {
@@ -23,19 +22,10 @@ function series(id: string, group = "demo"): MetricsSeries {
 
 describe("isRaftLevelEvent", () => {
   it("treats global and edge services as raft-level", () => {
-    assert.equal(isRaftLevelEvent({ kind: "up", ts: "t" }), true);
-    assert.equal(
-      isRaftLevelEvent({ kind: "service_down", ts: "t", service: "raft-gate" }),
-      true,
-    );
-    assert.equal(
-      isRaftLevelEvent({ kind: "service_down", ts: "t", service: "raft-dashboard" }),
-      true,
-    );
-    assert.equal(
-      isRaftLevelEvent({ kind: "deployment", ts: "t", service: "demo-web" }),
-      false,
-    );
+    expect(isRaftLevelEvent({ kind: "up", ts: "t" })).toBe(true);
+    expect(isRaftLevelEvent({ kind: "service_down", ts: "t", service: "raft-gate" })).toBe(true);
+    expect(isRaftLevelEvent({ kind: "service_down", ts: "t", service: "raft-dashboard" })).toBe(true);
+    expect(isRaftLevelEvent({ kind: "deployment", ts: "t", service: "demo-web" })).toBe(false);
   });
 });
 
@@ -48,32 +38,23 @@ describe("eventsForSeries", () => {
       { kind: "service_down", ts: "4", service: "raft-router", label: "Down router" },
     ];
     const got = eventsForSeries(events, [series("demo-web")]);
-    assert.deepEqual(
-      got.map((e) => e.ts),
-      ["1", "3", "4"],
-    );
+    expect(got.map((e) => e.ts)).toEqual(["1", "3", "4"]);
   });
 });
 
 describe("eventMarkerStroke / label", () => {
   it("colors kinds distinctly and prefers store labels", () => {
-    assert.equal(eventMarkerStroke("deployment"), "#0f6b5c");
-    assert.equal(eventMarkerStroke("service_down"), "#8b2e1f");
-    assert.equal(eventMarkerStroke("scaling"), "#3d5a6c");
-    assert.equal(eventMarkerStroke("service_up"), "#1a6b45");
-    assert.equal(eventMarkerStroke("unknown"), "#5c564c");
-    assert.equal(
-      eventMarkerLabel({ kind: "deployment", ts: "t", label: " Deploy web " }),
-      "Deploy web",
-    );
-    assert.equal(
-      eventMarkerLabel({
+    expect(eventMarkerStroke("deployment")).toBe("#0f6b5c");
+    expect(eventMarkerStroke("service_down")).toBe("#8b2e1f");
+    expect(eventMarkerStroke("scaling")).toBe("#3d5a6c");
+    expect(eventMarkerStroke("service_up")).toBe("#1a6b45");
+    expect(eventMarkerStroke("unknown")).toBe("#5c564c");
+    expect(eventMarkerLabel({ kind: "deployment", ts: "t", label: " Deploy web " })).toBe("Deploy web");
+    expect(eventMarkerLabel({
         kind: "scaling",
         ts: "t",
         metadata: { action: "wake" },
-      }),
-      "Wake",
-    );
+      })).toBe("Wake");
   });
 });
 
@@ -98,16 +79,10 @@ describe("series continuity with graph events", () => {
       [{ kind: "deployment", ts: eventIso, service: "demo-web" }],
       [series("demo-web")],
     );
-    assert.equal(markers.length, 1);
-    assert.equal(rows.length, 2);
-    assert.equal(
-      rows.every((r) => typeof r.v0 === "number"),
-      true,
-    );
-    assert.equal(
-      rows.some((r) => Number(r.ts) === eventTs),
-      false,
-    );
+    expect(markers.length).toBe(1);
+    expect(rows.length).toBe(2);
+    expect(rows.every((r) => typeof r.v0 === "number")).toBe(true);
+    expect(rows.some((r) => Number(r.ts) === eventTs)).toBe(false);
   });
 });
 
@@ -121,7 +96,7 @@ describe("seriesForEventFilter", () => {
         id: "host",
         label: "Host",
         kind: "host" as const,
-        role: null,
+        role: "host",
         group: null,
         points: [],
       },
@@ -131,25 +106,19 @@ describe("seriesForEventFilter", () => {
         id: "group:demo",
         label: "demo",
         kind: "group" as const,
-        role: null,
+        role: "group",
         group: "demo",
         points: [],
       },
     ];
     const filtered = seriesForEventFilter(all, visible);
-    assert.deepEqual(
-      filtered.map((s) => s.id).sort(),
-      ["demo-api", "demo-web"],
-    );
+    expect(filtered.map((s) => s.id).sort()).toEqual(["demo-api", "demo-web"]);
     const events: GraphEvent[] = [
       { kind: "deployment", ts: "1", service: "demo-api", label: "Deploy demo-api" },
       { kind: "scaling", ts: "2", service: "demo-web", label: "Wake demo-web" },
       { kind: "deployment", ts: "3", service: "other-api", label: "Deploy other" },
       { kind: "update", ts: "4", label: "Raft update" },
     ];
-    assert.deepEqual(
-      eventsForSeries(events, filtered).map((e) => e.ts),
-      ["1", "2", "4"],
-    );
+    expect(eventsForSeries(events, filtered).map((e) => e.ts)).toEqual(["1", "2", "4"]);
   });
 });

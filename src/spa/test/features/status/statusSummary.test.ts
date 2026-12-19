@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { StatusRow } from "../../../src/shared/api/index.ts";
 import { summarizeStatus } from "../../../src/features/status/model/statusSummary.ts";
 
@@ -29,11 +28,11 @@ describe("summarizeStatus", () => {
       row("demo-cutover", "redeploying"),
       row("demo-new", "created"),
     ]);
-    assert.equal(summary.total, 7);
-    assert.equal(summary.running, 2);
-    assert.equal(summary.idle, 1);
-    assert.equal(summary.attention, 2);
-    assert.deepEqual(summary.attentionNames, ["demo-worker", "demo-cron"]);
+    expect(summary.total).toBe(7);
+    expect(summary.running).toBe(2);
+    expect(summary.idle).toBe(1);
+    expect(summary.attention).toBe(2);
+    expect(summary.attentionNames).toEqual(["demo-worker", "demo-cron"]);
   });
 
   it("excludes redeploying from Needs attention despite warn tone", () => {
@@ -41,13 +40,13 @@ describe("summarizeStatus", () => {
       row("demo-web", "redeploying"),
       row("demo-db", "unhealthy"),
     ]);
-    assert.equal(summary.attention, 1);
-    assert.deepEqual(summary.attentionNames, ["demo-db"]);
+    expect(summary.attention).toBe(1);
+    expect(summary.attentionNames).toEqual(["demo-db"]);
   });
 
   it("handles an empty stack", () => {
     const summary = summarizeStatus([]);
-    assert.equal(summary.total, 0);
-    assert.deepEqual(summary.attentionNames, []);
+    expect(summary.total).toBe(0);
+    expect(summary.attentionNames).toEqual([]);
   });
 });

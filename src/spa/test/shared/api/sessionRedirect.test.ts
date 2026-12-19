@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   DASHBOARD_UNAUTHENTICATED,
   authCodeFromBody,
@@ -19,28 +18,22 @@ afterEach(() => {
 
 describe("authCodeFromBody", () => {
   it("reads a trimmed code", () => {
-    assert.equal(
-      authCodeFromBody({ code: DASHBOARD_UNAUTHENTICATED }),
-      DASHBOARD_UNAUTHENTICATED,
-    );
-    assert.equal(authCodeFromBody({ code: "  x  " }), "x");
-    assert.equal(authCodeFromBody({ detail: "authentication required" }), null);
-    assert.equal(authCodeFromBody(null), null);
+    expect(authCodeFromBody({ code: DASHBOARD_UNAUTHENTICATED })).toBe(DASHBOARD_UNAUTHENTICATED);
+    expect(authCodeFromBody({ code: "  x  " })).toBe("x");
+    expect(authCodeFromBody({ detail: "authentication required" })).toBe(null);
+    expect(authCodeFromBody(null)).toBe(null);
   });
 });
 
 describe("loginPathFromBody", () => {
   it("defaults to /login", () => {
-    assert.equal(loginPathFromBody(null), "/login");
-    assert.equal(loginPathFromBody({}), "/login");
-    assert.equal(loginPathFromBody({ login: {} }), "/login");
+    expect(loginPathFromBody(null)).toBe("/login");
+    expect(loginPathFromBody({})).toBe("/login");
+    expect(loginPathFromBody({ login: {} })).toBe("/login");
   });
 
   it("uses login.path when present", () => {
-    assert.equal(
-      loginPathFromBody({ login: { path: "/oauth2/start?rd=/" } }),
-      "/oauth2/start?rd=/",
-    );
+    expect(loginPathFromBody({ login: { path: "/oauth2/start?rd=/" } })).toBe("/oauth2/start?rd=/");
   });
 });
 
@@ -56,7 +49,7 @@ describe("redirectIfDashboardUnauth", () => {
     const res = new Response(JSON.stringify(body), { status: 401 });
     await redirectIfDashboardUnauth(res);
     await redirectIfDashboardUnauth(res);
-    assert.deepEqual(hits, ["/login"]);
+    expect(hits).toEqual(["/login"]);
   });
 
   it("ignores GitHub-style 401 without dashboard code", async () => {
@@ -69,7 +62,7 @@ describe("redirectIfDashboardUnauth", () => {
       { status: 401 },
     );
     await redirectIfDashboardUnauth(res);
-    assert.deepEqual(hits, []);
+    expect(hits).toEqual([]);
   });
 
   it("reloads the document once for a manual auth redirect", () => {
@@ -78,7 +71,7 @@ describe("redirectIfDashboardUnauth", () => {
     const res = new Response(null, { status: 302 });
     redirectIfAuthChallenge(res);
     redirectIfAuthChallenge(res);
-    assert.deepEqual(hits, ["/"]);
+    expect(hits).toEqual(["/"]);
   });
 
   it("treats an opaque redirect as a login challenge", () => {
@@ -88,14 +81,14 @@ describe("redirectIfDashboardUnauth", () => {
       type: "opaqueredirect",
       status: 0,
     } as Response);
-    assert.deepEqual(hits, ["/"]);
+    expect(hits).toEqual(["/"]);
   });
 
   it("ignores a successful API response", () => {
     const hits: string[] = [];
     setSessionRedirectAssignForTests((url) => hits.push(url));
     redirectIfAuthChallenge(new Response("{}", { status: 200 }));
-    assert.deepEqual(hits, []);
+    expect(hits).toEqual([]);
   });
 
   it("ignores non-401", async () => {
@@ -105,6 +98,6 @@ describe("redirectIfDashboardUnauth", () => {
       status: 403,
     });
     await redirectIfDashboardUnauth(res);
-    assert.deepEqual(hits, []);
+    expect(hits).toEqual([]);
   });
 });

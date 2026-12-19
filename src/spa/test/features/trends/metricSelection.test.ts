@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   DEFAULT_METRIC_IDS,
   isMetricTypeBlocked,
@@ -13,45 +12,45 @@ import {
 
 describe("DEFAULT_METRIC_IDS", () => {
   it("defaults to CPU percent only", () => {
-    assert.deepEqual(DEFAULT_METRIC_IDS, ["cpu_percent"]);
+    expect(DEFAULT_METRIC_IDS).toEqual(["cpu_percent"]);
   });
 });
 
 describe("toggleMetricId", () => {
   it("adds and removes while preserving catalog order", () => {
     const withMem = toggleMetricId(["cpu_percent"], "memory_used_percent");
-    assert.deepEqual(withMem, ["cpu_percent", "memory_used_percent"]);
-    assert.deepEqual(toggleMetricId(withMem, "cpu_percent"), [
+    expect(withMem).toEqual(["cpu_percent", "memory_used_percent"]);
+    expect(toggleMetricId(withMem, "cpu_percent")).toEqual([
       "memory_used_percent",
     ]);
   });
 
   it("can clear down to empty", () => {
-    assert.deepEqual(toggleMetricId(["cpu_percent"], "cpu_percent"), []);
+    expect(toggleMetricId(["cpu_percent"], "cpu_percent")).toEqual([]);
   });
 
   it("refuses a third type while allowing same-type siblings", () => {
     const twoTypes = toggleMetricId(["cpu_percent"], "status_2xx");
-    assert.deepEqual(selectedTypeIds(twoTypes), ["percent", "count"]);
-    assert.equal(MAX_METRIC_TYPES, 2);
-    assert.equal(isMetricTypeBlocked(twoTypes, "network_rx_bytes"), true);
-    assert.deepEqual(toggleMetricId(twoTypes, "network_rx_bytes"), twoTypes);
-    assert.equal(isMetricTypeBlocked(twoTypes, "status_5xx"), false);
-    assert.deepEqual(toggleMetricId(twoTypes, "status_5xx"), [
+    expect(selectedTypeIds(twoTypes)).toEqual(["percent", "count"]);
+    expect(MAX_METRIC_TYPES).toBe(2);
+    expect(isMetricTypeBlocked(twoTypes, "network_rx_bytes")).toBe(true);
+    expect(toggleMetricId(twoTypes, "network_rx_bytes")).toEqual(twoTypes);
+    expect(isMetricTypeBlocked(twoTypes, "status_5xx")).toBe(false);
+    expect(toggleMetricId(twoTypes, "status_5xx")).toEqual([
       "cpu_percent",
       "status_2xx",
       "status_5xx",
     ]);
-    assert.equal(isMetricTypeBlocked(twoTypes, "memory_used_percent"), false);
+    expect(isMetricTypeBlocked(twoTypes, "memory_used_percent")).toBe(false);
   });
 
   it("unchecking frees a type slot for a new type", () => {
     const two = ["cpu_percent", "status_2xx"] as const;
-    assert.equal(isMetricTypeBlocked([...two], "duration_p95_ms"), true);
+    expect(isMetricTypeBlocked([...two], "duration_p95_ms")).toBe(true);
     const onlyCount = toggleMetricId([...two], "cpu_percent");
-    assert.deepEqual(onlyCount, ["status_2xx"]);
-    assert.equal(isMetricTypeBlocked(onlyCount, "duration_p95_ms"), false);
-    assert.deepEqual(toggleMetricId(onlyCount, "duration_p95_ms"), [
+    expect(onlyCount).toEqual(["status_2xx"]);
+    expect(isMetricTypeBlocked(onlyCount, "duration_p95_ms")).toBe(false);
+    expect(toggleMetricId(onlyCount, "duration_p95_ms")).toEqual([
       "duration_p95_ms",
       "status_2xx",
     ]);
@@ -61,27 +60,24 @@ describe("toggleMetricId", () => {
 describe("planesForMetrics", () => {
   it("lists unique planes for selected metrics", () => {
     const metrics = metricsFromIds(["cpu_percent", "rps", "memory_used_percent"]);
-    assert.deepEqual(planesForMetrics(metrics), ["resources", "http"]);
+    expect(planesForMetrics(metrics)).toEqual(["resources", "http"]);
   });
 
   it("is empty when nothing selected", () => {
-    assert.deepEqual(planesForMetrics([]), []);
+    expect(planesForMetrics([])).toEqual([]);
   });
 });
 
 describe("metricFilterSections", () => {
   it("groups Resources then HTTP with type headings inside", () => {
     const sections = metricFilterSections();
-    assert.deepEqual(
-      sections.map((s) => s.plane),
-      ["resources", "http"],
-    );
+    expect(sections.map((s) => s.plane)).toEqual(["resources", "http"]);
     const resourceTypes = sections[0].types.map((t) => t.type.id);
-    assert.ok(resourceTypes.includes("percent"));
-    assert.ok(resourceTypes.includes("bytes"));
-    assert.ok(resourceTypes.includes("count"));
-    assert.ok(resourceTypes.includes("uptime"));
+    expect(resourceTypes.includes("percent")).toBeTruthy();
+    expect(resourceTypes.includes("bytes")).toBeTruthy();
+    expect(resourceTypes.includes("count")).toBeTruthy();
+    expect(resourceTypes.includes("uptime")).toBeTruthy();
     const httpTypes = sections[1].types.map((t) => t.type.id);
-    assert.deepEqual(httpTypes, ["count", "duration", "rate"]);
+    expect(httpTypes).toEqual(["count", "duration", "rate"]);
   });
 });

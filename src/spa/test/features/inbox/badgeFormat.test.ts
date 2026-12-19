@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   BADGE_OVERFLOW,
   formatInboxBadge,
@@ -7,11 +6,11 @@ import {
 
 describe("formatInboxBadge", () => {
   it("hides at zero and caps above 99 as +99", () => {
-    assert.equal(formatInboxBadge(0), null);
-    assert.equal(formatInboxBadge(-1), null);
-    assert.equal(formatInboxBadge(1), "1");
-    assert.equal(formatInboxBadge(99), "99");
-    assert.equal(formatInboxBadge(100), BADGE_OVERFLOW);
-    assert.equal(formatInboxBadge(250), "+99");
+    expect(formatInboxBadge(0)).toBe(null);
+    expect(formatInboxBadge(-1)).toBe(null);
+    expect(formatInboxBadge(1)).toBe("1");
+    expect(formatInboxBadge(99)).toBe("99");
+    expect(formatInboxBadge(100)).toBe(BADGE_OVERFLOW);
+    expect(formatInboxBadge(250)).toBe("+99");
   });
 });

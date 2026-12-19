@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   tooltipItemMagnitude,
   tooltipItemSortKey,
@@ -20,7 +19,7 @@ describe("tooltipItemSortKey", () => {
       { value: 40.1, name: "charlie" },
       { value: 40.1, name: "alpha-dup" },
     ];
-    assert.deepEqual(sortedNames(items), [
+    expect(sortedNames(items)).toEqual([
       "bravo",
       "alpha-dup",
       "charlie",
@@ -35,7 +34,7 @@ describe("tooltipItemSortKey", () => {
       { value: 500, name: "tiny" },
       { value: 50_000_000, name: "huge" },
     ];
-    assert.deepEqual(sortedNames(items), [
+    expect(sortedNames(items)).toEqual([
       "huge",
       "bigger",
       "smallish",
@@ -49,22 +48,22 @@ describe("tooltipItemSortKey", () => {
       { value: 3600, name: "b" },
       { value: 12, name: "c" },
     ];
-    assert.deepEqual(sortedNames(seconds), ["b", "a", "c"]);
+    expect(sortedNames(seconds)).toEqual(["b", "a", "c"]);
     const counts: TooltipSortItem[] = [
       { value: 3, name: "x" },
       { value: 100, name: "y" },
       { value: 20, name: "z" },
     ];
-    assert.deepEqual(sortedNames(counts), ["y", "z", "x"]);
+    expect(sortedNames(counts)).toEqual(["y", "z", "x"]);
   });
 
   it("reads the first value from array payloads", () => {
-    assert.equal(tooltipItemMagnitude({ value: [1_024, 2_048] }), 1024);
+    expect(tooltipItemMagnitude({ value: [1_024, 2_048] })).toBe(1024);
     const items: TooltipSortItem[] = [
       { value: [100], name: "low" },
       { value: [900], name: "high" },
     ];
-    assert.deepEqual(sortedNames(items), ["high", "low"]);
+    expect(sortedNames(items)).toEqual(["high", "low"]);
   });
 
   it("sorts non-finite magnitudes last", () => {
@@ -73,6 +72,6 @@ describe("tooltipItemSortKey", () => {
       { value: 5, name: "ok" },
       { value: undefined, name: "missing" },
     ];
-    assert.deepEqual(sortedNames(items), ["ok", "bad", "missing"]);
+    expect(sortedNames(items)).toEqual(["ok", "bad", "missing"]);
   });
 });

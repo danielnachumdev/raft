@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import type { GraphEvent } from "../../../src/shared/api/index.ts";
 import {
   ChartHoverHighlight,
@@ -11,18 +10,18 @@ describe("ChartHoverHighlight series grouping", () => {
   it("emphasizes every id in the hovered series group, not other series", () => {
     const hover = new ChartHoverHighlight(seriesHover("svc-a"));
     const ids = ["svc-a", "svc-b", "svc-a"];
-    assert.deepEqual(hover.emphasizedSeriesIds(ids), ["svc-a", "svc-a"]);
-    assert.equal(hover.seriesTone("svc-a"), "active");
-    assert.equal(hover.seriesTone("svc-b"), "dim");
-    assert.equal(hover.lineOpacity("svc-a"), 1);
-    assert.ok(hover.lineOpacity("svc-b") < 0.5);
-    assert.ok(hover.lineStrokeWidth("svc-a") > hover.lineStrokeWidth("svc-b"));
+    expect(hover.emphasizedSeriesIds(ids)).toEqual(["svc-a", "svc-a"]);
+    expect(hover.seriesTone("svc-a")).toBe("active");
+    expect(hover.seriesTone("svc-b")).toBe("dim");
+    expect(hover.lineOpacity("svc-a")).toBe(1);
+    expect(hover.lineOpacity("svc-b") < 0.5).toBeTruthy();
+    expect(hover.lineStrokeWidth("svc-a") > hover.lineStrokeWidth("svc-b")).toBeTruthy();
   });
 
   it("dims series while an event kind is hovered", () => {
     const hover = new ChartHoverHighlight(eventKindHover("deployment"));
-    assert.equal(hover.seriesTone("svc-a"), "dim");
-    assert.deepEqual(hover.emphasizedSeriesIds(["svc-a", "svc-b"]), []);
+    expect(hover.seriesTone("svc-a")).toBe("dim");
+    expect(hover.emphasizedSeriesIds(["svc-a", "svc-b"])).toEqual([]);
   });
 });
 
@@ -35,29 +34,27 @@ describe("ChartHoverHighlight event-kind grouping", () => {
     ];
     const hover = new ChartHoverHighlight(eventKindHover("deployment"));
     const kinds = events.map((e) => e.kind);
-    assert.deepEqual(hover.emphasizedEventKinds(kinds), ["deployment"]);
-    assert.equal(hover.eventTone("deployment"), "active");
-    assert.equal(hover.eventTone("service_down"), "dim");
-    assert.ok(
-      hover.eventStrokeWidth("deployment") > hover.eventStrokeWidth("service_down"),
-    );
-    assert.ok(hover.eventOpacity("deployment") > hover.eventOpacity("service_down"));
+    expect(hover.emphasizedEventKinds(kinds)).toEqual(["deployment"]);
+    expect(hover.eventTone("deployment")).toBe("active");
+    expect(hover.eventTone("service_down")).toBe("dim");
+    expect(hover.eventStrokeWidth("deployment") > hover.eventStrokeWidth("service_down")).toBeTruthy();
+    expect(hover.eventOpacity("deployment") > hover.eventOpacity("service_down")).toBeTruthy();
   });
 
   it("dims events while a series is hovered", () => {
     const hover = new ChartHoverHighlight(seriesHover("svc-a"));
-    assert.equal(hover.eventTone("deployment"), "dim");
-    assert.deepEqual(hover.emphasizedEventKinds(["deployment", "service_down"]), []);
+    expect(hover.eventTone("deployment")).toBe("dim");
+    expect(hover.emphasizedEventKinds(["deployment", "service_down"])).toEqual([]);
   });
 });
 
 describe("ChartHoverHighlight rest state", () => {
   it("treats all marks equally when nothing is hovered", () => {
     const hover = new ChartHoverHighlight(null);
-    assert.equal(hover.seriesTone("svc-a"), "rest");
-    assert.equal(hover.eventTone("deployment"), "rest");
-    assert.deepEqual(hover.emphasizedSeriesIds(["a", "b"]), []);
-    assert.deepEqual(hover.emphasizedEventKinds(["deployment"]), []);
-    assert.equal(hover.lineStrokeWidth("a"), hover.lineStrokeWidth("b"));
+    expect(hover.seriesTone("svc-a")).toBe("rest");
+    expect(hover.eventTone("deployment")).toBe("rest");
+    expect(hover.emphasizedSeriesIds(["a", "b"])).toEqual([]);
+    expect(hover.emphasizedEventKinds(["deployment"])).toEqual([]);
+    expect(hover.lineStrokeWidth("a")).toBe(hover.lineStrokeWidth("b"));
   });
 });

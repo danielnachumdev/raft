@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   addLeaf,
   countLeaves,
@@ -58,60 +57,54 @@ const catalog: AlertCatalogPayload = {
 
 describe("alertsHelpers", () => {
   it("parses and formats durations", () => {
-    assert.equal(parseAlertDuration("5m"), 300);
-    assert.equal(parseAlertDuration("300"), 300);
-    assert.equal(parseAlertDuration("nope"), null);
-    assert.equal(formatAlertDuration(300), "5m");
-    assert.equal(formatAlertDuration(45), "45s");
+    expect(parseAlertDuration("5m")).toBe(300);
+    expect(parseAlertDuration("300")).toBe(300);
+    expect(parseAlertDuration("nope")).toBe(null);
+    expect(formatAlertDuration(300)).toBe("5m");
+    expect(formatAlertDuration(45)).toBe("45s");
   });
 
   it("builds drafts and validates", () => {
     const draft = emptyRuleDraft(catalog);
     draft.id = "demo-api-5xx-rate";
     draft.name = "demo";
-    assert.deepEqual(validateDraft(draft), []);
+    expect(validateDraft(draft)).toEqual([]);
     draft.id = "BAD";
-    assert.ok(validateDraft(draft).length > 0);
+    expect(validateDraft(draft).length > 0).toBeTruthy();
   });
 
   it("summarizes and edits trees", () => {
     const leaf = defaultLeaf(catalog);
-    assert.ok(summarizeCondition(leaf).includes("metrics.http"));
+    expect(summarizeCondition(leaf).includes("metrics.http")).toBeTruthy();
     const group = wrapInGroup(leaf, [], "all");
-    assert.equal(countLeaves(group), 1);
+    expect(countLeaves(group)).toBe(1);
     const grown = addLeaf(group, [], defaultLeaf(catalog));
-    assert.equal(countLeaves(grown), 2);
+    expect(countLeaves(grown)).toBe(2);
   });
 
   it("routing and state helpers", () => {
-    assert.equal(routingLabel([], []), "All enabled channels");
-    assert.equal(
-      routingLabel(["ops-primary", "gone"], [{ id: "ops-primary" }]),
-      "ops-primary, gone (missing)",
-    );
-    assert.equal(ruleStateFor(null, "x", false), "disabled");
-    assert.equal(
-      ruleStateFor({ rules: { x: { state: "firing" } } }, "x", true),
-      "firing",
-    );
-    assert.ok(kindsForSource(catalog, "metrics.http").length >= 1);
+    expect(routingLabel([], [])).toBe("All enabled channels");
+    expect(routingLabel(["ops-primary", "gone"], [{ id: "ops-primary" }])).toBe("ops-primary, gone (missing)");
+    expect(ruleStateFor(null, "x", false)).toBe("disabled");
+    expect(ruleStateFor({ rules: { x: { state: "firing" } } }, "x", true)).toBe("firing");
+    expect(kindsForSource(catalog, "metrics.http").length >= 1).toBeTruthy();
   });
 });
 
 describe("chip tones", () => {
   it("maps rule states", () => {
-    assert.equal(ruleStateChip("firing"), "chip chip-bad");
-    assert.equal(ruleStateChip("pending"), "chip chip-warn");
-    assert.equal(ruleStateChip("suppressed"), "chip chip-warn");
-    assert.equal(ruleStateChip("ok"), "chip chip-ok");
-    assert.equal(ruleStateChip("disabled"), "chip");
+    expect(ruleStateChip("firing")).toBe("chip chip-bad");
+    expect(ruleStateChip("pending")).toBe("chip chip-warn");
+    expect(ruleStateChip("suppressed")).toBe("chip chip-warn");
+    expect(ruleStateChip("ok")).toBe("chip chip-ok");
+    expect(ruleStateChip("disabled")).toBe("chip");
   });
 
   it("maps severities case-insensitively", () => {
-    assert.equal(severityChip("Critical"), "chip chip-bad");
-    assert.equal(severityChip("error"), "chip chip-bad");
-    assert.equal(severityChip("warning"), "chip chip-warn");
-    assert.equal(severityChip("info"), "chip chip-idle");
-    assert.equal(severityChip("custom"), "chip");
+    expect(severityChip("Critical")).toBe("chip chip-bad");
+    expect(severityChip("error")).toBe("chip chip-bad");
+    expect(severityChip("warning")).toBe("chip chip-warn");
+    expect(severityChip("info")).toBe("chip chip-idle");
+    expect(severityChip("custom")).toBe("chip");
   });
 });

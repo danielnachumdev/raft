@@ -1,15 +1,14 @@
-import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import { DASHBOARD_DOCUMENT_TITLE } from "../../../src/shared/api/status.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 describe("dashboard document title", () => {
   it("is always exactly Raft", () => {
-    assert.equal(DASHBOARD_DOCUMENT_TITLE, "Raft");
+    expect(DASHBOARD_DOCUMENT_TITLE).toBe("Raft");
   });
 
   it("hardcodes the title in index.html and status/service pages", () => {
@@ -26,11 +25,11 @@ describe("dashboard document title", () => {
       join(root, "src/shared/api/status.ts"),
       "utf8",
     );
-    assert.match(index, /<title>Raft<\/title>/);
-    assert.match(dashboard, /DASHBOARD_DOCUMENT_TITLE/);
-    assert.doesNotMatch(dashboard, /Host <code>/);
-    assert.match(service, /DASHBOARD_DOCUMENT_TITLE/);
-    assert.doesNotMatch(service, /raft - \$\{/);
-    assert.doesNotMatch(statusApi, /documentTitleForHost/);
+    expect(index).toMatch(/<title>Raft<\/title>/);
+    expect(dashboard).toMatch(/DASHBOARD_DOCUMENT_TITLE/);
+    expect(dashboard).not.toMatch(/Host <code>/);
+    expect(service).toMatch(/DASHBOARD_DOCUMENT_TITLE/);
+    expect(service).not.toMatch(/raft - \$\{/);
+    expect(statusApi).not.toMatch(/documentTitleForHost/);
   });
 });

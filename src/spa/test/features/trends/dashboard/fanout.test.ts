@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   defaultPanels,
   graphSubtitle,
@@ -52,54 +51,48 @@ const graph = (over: Partial<TrendsGraphDraft>): TrendsGraphDraft => ({
 
 describe("shared fetch fan-out", () => {
   it("needs both planes for the default layout (one request each)", () => {
-    assert.deepEqual(planesForGraphs(defaultPanels()), ["resources", "http"]);
+    expect(planesForGraphs(defaultPanels())).toEqual(["resources", "http"]);
   });
 
   it("asks only for planes in use, resources when nothing is plotted", () => {
-    assert.deepEqual(planesForGraphs([graph({ metricIds: ["rps"] })]), ["http"]);
-    assert.deepEqual(planesForGraphs([]), ["resources"]);
-    assert.deepEqual(planesForGraphs([graph({ metricIds: [] })]), ["resources"]);
+    expect(planesForGraphs([graph({ metricIds: ["rps"] })])).toEqual(["http"]);
+    expect(planesForGraphs([])).toEqual(["resources"]);
+    expect(planesForGraphs([graph({ metricIds: [] })])).toEqual(["resources"]);
   });
 
   it("filters one shared payload differently per graph", () => {
     const cpu = graphView(graph({}), data);
     const rps = graphView(graph({ metricIds: ["rps"] }), data);
     const one = graphView(graph({ selected: ["demo-web"] }), data);
-    assert.deepEqual(cpu.visible.map((s) => s.id).sort(), ["demo-api", "demo-web", "host"]);
-    assert.deepEqual(rps.visible.map((s) => s.id).sort(), ["demo-api", "demo-web"]);
-    assert.deepEqual(one.visible.map((s) => s.id), ["demo-web"]);
+    expect(cpu.visible.map((s) => s.id).sort()).toEqual(["demo-api", "demo-web", "host"]);
+    expect(rps.visible.map((s) => s.id).sort()).toEqual(["demo-api", "demo-web"]);
+    expect(one.visible.map((s) => s.id)).toEqual(["demo-web"]);
   });
 
   it("builds group series for group views", () => {
     const got = graphView(graph({ viewMode: "avg_group" }), data);
-    assert.deepEqual(got.pickerIds, ["shop"]);
-    assert.deepEqual(got.visible.map((s) => s.id), ["group:shop"]);
+    expect(got.pickerIds).toEqual(["shop"]);
+    expect(got.visible.map((s) => s.id)).toEqual(["group:shop"]);
   });
 
   it("gives each service the same color slot on every graph", () => {
     const palette = seriesPalette(data.available);
-    assert.equal(palette.get("demo-api"), 0);
-    assert.equal(palette.get("demo-web"), 1);
-    assert.equal(palette.get("group:shop"), 0);
+    expect(palette.get("demo-api")).toBe(0);
+    expect(palette.get("demo-web")).toBe(1);
+    expect(palette.get("group:shop")).toBe(0);
   });
 });
 
 describe("graph header copy", () => {
   it("derives a title from metric labels when blank", () => {
-    assert.equal(graphTitle(graph({ title: "  CPU " })), "CPU");
-    assert.equal(
-      graphTitle(graph({ metricIds: ["network_rx_bytes", "network_tx_bytes"] })),
-      "Network RX · Network TX",
-    );
-    assert.equal(graphTitle(graph({ metricIds: [] })), "Untitled graph");
+    expect(graphTitle(graph({ title: "  CPU " }))).toBe("CPU");
+    expect(graphTitle(graph({ metricIds: ["network_rx_bytes", "network_tx_bytes"] }))).toBe("Network RX · Network TX");
+    expect(graphTitle(graph({ metricIds: [] }))).toBe("Untitled graph");
   });
 
   it("summarises view mode and selection", () => {
-    assert.equal(graphSubtitle(graph({}), 3, 3, false), "Per service · all services");
-    assert.equal(
-      graphSubtitle(graph({ viewMode: "per_group", selected: ["shop"] }), 1, 2, true),
-      "Per group · 1 of 2 groups",
-    );
+    expect(graphSubtitle(graph({}), 3, 3, false)).toBe("Per service · all services");
+    expect(graphSubtitle(graph({ viewMode: "per_group", selected: ["shop"] }), 1, 2, true)).toBe("Per group · 1 of 2 groups");
   });
 });
 
@@ -108,14 +101,14 @@ describe("headlineStat", () => {
   const rps = metricsFromIds(["rps"]);
   it("shows the worst series for percent metrics", () => {
     const got = headlineStat(visible, metricsFromIds(["cpu_percent"]), false)!;
-    assert.equal(got.value, 50);
-    assert.equal(got.how, "max");
+    expect(got.value).toBe(50);
+    expect(got.how).toBe("max");
   });
 
   it("sums additive metrics and averages avg views", () => {
-    assert.equal(headlineStat(visible, rps, false)!.value, 7);
-    assert.equal(headlineStat(visible, rps, true)!.how, "avg");
-    assert.equal(headlineStat(visible, rps, true)!.value, 3.5);
+    expect(headlineStat(visible, rps, false)!.value).toBe(7);
+    expect(headlineStat(visible, rps, true)!.how).toBe("avg");
+    expect(headlineStat(visible, rps, true)!.value).toBe(3.5);
   });
 
   it("folds same-type metric pairs, uses the first of mixed types", () => {
@@ -124,19 +117,19 @@ describe("headlineStat", () => {
       series("demo-web", null, [{ status_4xx: 1, status_5xx: 0 }]),
     ];
     const pair = metricsFromIds(["status_4xx", "status_5xx"]);
-    assert.equal(headlineStat(errors, pair, false)!.value, 6);
+    expect(headlineStat(errors, pair, false)!.value).toBe(6);
     const mixed = metricsFromIds(["cpu_percent", "rps"]);
-    assert.deepEqual(headlineStat(visible, mixed, false)!.metrics, [mixed[0]]);
+    expect(headlineStat(visible, mixed, false)!.metrics).toEqual([mixed[0]]);
   });
 
   it("does not double-count the HTTP edge total", () => {
     const edge = { ...series("edge", "raft", [{ rps: 7 }]), role: "edge", kind: "http" };
-    assert.equal(headlineStat([...visible, edge], rps, false)!.value, 7);
-    assert.equal(headlineStat([edge], rps, false)!.value, 7);
+    expect(headlineStat([...visible, edge], rps, false)!.value).toBe(7);
+    expect(headlineStat([edge], rps, false)!.value).toBe(7);
   });
 
   it("returns null without samples or metrics", () => {
-    assert.equal(headlineStat([], rps, false), null);
-    assert.equal(headlineStat(visible, [], false), null);
+    expect(headlineStat([], rps, false)).toBe(null);
+    expect(headlineStat(visible, [], false)).toBe(null);
   });
 });
