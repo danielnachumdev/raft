@@ -78,10 +78,13 @@ services:
       - "${RAFT_DOCKER_GID:-0}"
     environment:
       RAFT_DATA_HOME: /raft
+      # Host registry auth; controller HOME is / and does not see ~/.docker.
+      DOCKER_CONFIG: /docker-config
     expose:
       - "8090"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - "${RAFT_HOST_HOME}/.docker:/docker-config:ro"
       # Data home read-only (avoid root-owned template files). Overlay writable
       # host/ + services/ for locks, metrics, events, alerts, ACME, scaling, logs.
       - .:/raft:ro

@@ -6,6 +6,8 @@ from typing import Callable, Optional, Tuple
 
 from raft.core.platform.adapters.docker import DockerStack
 from .depends import ScaleDepends
+from .wake_images import ScaleWakeImages
+from .wake_rollback import ScaleWakeRollback
 from raft.core.core.errors.cta import OperatorError
 from raft.core.core.models.manifest import AppSpec
 from raft.core.core.models.scaling_spec import ScalingSpec
@@ -32,6 +34,8 @@ class ScaleWake:
         docker: DockerStack,
         store: ScalingStore,
         deps: ScaleDepends,
+        images: ScaleWakeImages,
+        rollback: ScaleWakeRollback,
         *,
         clock: Callable[[], float],
         sleep: SleepFn,
@@ -40,6 +44,8 @@ class ScaleWake:
         self.docker = docker
         self.store = store
         self._deps = deps
+        self._images = images
+        self._rollback = rollback
         self._clock = clock
         self._sleep = sleep
 
@@ -50,13 +56,44 @@ class ScaleWake:
         deadline = self._clock() + scaling.wake_timeout_seconds
         diag = self._diag_id(name)
         logger.info("scale wake app=%s id=%s chain=%s", name, diag, ",".join(chain))
+        ok = self._wake_locked(name, chain, scaling, when, deadline, diag)
+        return self._log_wake_outcome(name, diag, ok)
+
+    def _wake_locked(
+        self,
+        name: str,
+        chain: Tuple[str, ...],
+        scaling: ScalingSpec,
+        when: float,
+        deadline: float,
+        diag: str,
+    ) -> bool:
         try:
             with AppsAndStackLocks(self.home, chain):
-                ok = self.wake_under_lock(name, chain, scaling, when, deadline)
+                return self._wake_or_rollback(
+                    name, chain, scaling, when, deadline, diag
+                )
         except OperatorError as exc:
             logger.error("scale wake failed app=%s id=%s: %s", name, diag, exc)
             return False
-        return self._log_wake_outcome(name, diag, ok)
+
+    def _wake_or_rollback(
+        self,
+        name: str,
+        chain: Tuple[str, ...],
+        scaling: ScalingSpec,
+        when: float,
+        deadline: float,
+        diag: str,
+    ) -> bool:
+        try:
+            ok = self.wake_under_lock(name, chain, scaling, when, deadline)
+        except OperatorError as exc:
+            logger.error("scale wake failed app=%s id=%s: %s", name, diag, exc)
+            ok = False
+        if not ok:
+            self._rollback.rollback(name)
+        return ok
 
     def _log_wake_outcome(self, name: str, diag: str, ok: bool) -> bool:
         if ok:
@@ -78,6 +115,8 @@ class ScaleWake:
         when: float,
         deadline: float,
     ) -> bool:
+        if not self._images.ensure_chain(chain, progress_app=name):
+            return False
         if not self._deps.start_chain(chain, deadline):
             return False
         # Direct Docker DNS fetch proves listen; Host via router proves nginx

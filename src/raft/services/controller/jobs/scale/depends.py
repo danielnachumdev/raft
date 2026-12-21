@@ -81,6 +81,19 @@ class ScaleDepends:
             edges[app.name] = () if spec is None else spec.depends_on
         return edges
 
+    def restop_chain(self, name: str, costop: Tuple[str, ...]) -> None:
+        """Stop a failed wake chain without clearing the parent wake request."""
+        self._stop_named(name)
+        for dep in reversed(costop):
+            self._stop_named(dep)
+            self.store.mark_scaled_to_zero(dep)
+        self._park_upstreams((name,) + tuple(costop))
+
+    def _stop_named(self, name: str) -> None:
+        compose_id = self.compose_id(name)
+        if compose_id is not None:
+            self.docker.stop_service(compose_id)
+
     def start_chain(self, chain: Tuple[str, ...], deadline: float) -> bool:
         deps = chain[:-1]
         root = chain[-1]
