@@ -77,7 +77,7 @@ Wait up to `RAFT_LOCK_TIMEOUT_SECONDS` (default **300**). Nesting in-process re-
 10. **SPA poll:** status ~5s while tab visible; `/api/status` reloads registry on collect (`refresh_apps=True`), skips live `docker stats` (CPU/mem from controller `resources.jsonl`), and coalesces overlapping polls with a short TTL cache. Trends on the home page mounts after first status paint.
 11. **Stale-bundle refresh:** Vite bakes one build id into the bundle and `share/serve/spa/build.json`; serve sends it as `X-Raft-Build` on every response (`BuildIdMiddleware`). `apiFetch` compares it with the bundle id and on mismatch drops SWs + caches and reloads — once per served id per tab (`sessionStorage`), deferred while a dialog/field is active, else a toast. Do not precache `build.json`.
 12. **No PII / no live inventory in fixtures, screenshots, or PR bodies** — use `demo-api`, `192.0.2.0/24`, etc.
-13. **UI PRs need screenshots** (agent-browser + `gh pr edit --attach`) — unit tests alone are not Proof for visible SPA changes.
+13. **UI PRs need screenshots** — unit tests alone are not Proof for visible SPA changes. Use [`scripts/serve_demo`](scripts/serve_demo/AGENTS.md): `proof.sh` for before/after, or `demo.sh` then `screenshots.sh --shots …`, then `attach_to_pr.sh` into the PR body. Capture only the changed surfaces, light and dark, at desktop and ~390px mobile.
 14. **Desired apps are not in git** — only examples under `examples/`.
 
 ---
