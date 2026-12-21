@@ -9,6 +9,8 @@ from typing import Callable, Optional
 from raft.core.platform.adapters.docker import DockerStack
 from .depends import ScaleDepends
 from .wake import ScaleWake
+from .wake_images import ScaleWakeImages
+from .wake_rollback import ScaleWakeRollback
 from raft.core.core.models.manifest import AppSpec
 from raft.core.core.models.scaling_spec import ScalingSpec
 from raft.core.core.models.state.scaling_store import ScalingStore
@@ -61,6 +63,8 @@ class Scaler:
             self.docker,
             self.store,
             self._deps,
+            ScaleWakeImages(self.home, self.docker, self.store),
+            ScaleWakeRollback(self._deps),
             clock=lambda: self._clock(),
             sleep=lambda s: self._sleep(s),
         )

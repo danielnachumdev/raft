@@ -60,9 +60,15 @@ class TemplateAsserts:
         assert "./generated/nginx/upstreams:/raft/generated/nginx/upstreams" in compose
         assert "RAFT_HOST_UID" in compose and "working_dir: /raft" in compose
         assert "RAFT_DOCKER_GID" in compose and "group_add:" in compose
+        self._assert_controller_docker_config(compose)
         assert "memory: 192M" in compose
         controller = compose.split("x-resources-controller:", 1)[1].split("\ninclude:", 1)[0]
         assert 'cpus: "0.25"' in controller
+
+    @staticmethod
+    def _assert_controller_docker_config(compose: str) -> None:
+        assert "DOCKER_CONFIG: /docker-config" in compose
+        assert '"${RAFT_HOST_HOME}/.docker:/docker-config:ro"' in compose
 
     def assert_compose_acme_mounts(self, compose: str) -> None:
         assert "./host/acme/http-01:/etc/nginx/acme-www:ro" in compose
