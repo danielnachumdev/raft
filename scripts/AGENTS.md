@@ -9,7 +9,7 @@ Small helpers that are **not** part of the `raft` CLI.
 | [setup/](setup/AGENTS.md) | Contributor setup — prerequisites + capa install |
 | [release/](release/AGENTS.md) | Release SPA bake + wheel (`build_release_wheel.sh`; semver lives in actions) |
 | [hosts/](hosts/AGENTS.md) | Temporary local hosts mappings for `publicHost` browser checks |
-| [serve_demo/](serve_demo/AGENTS.md) | PII-safe demo data home + Docker-free `raft serve` for SPA screenshots |
+| [serve_demo/](serve_demo/AGENTS.md) | PII-safe demo home + Docker-free serve for selective SPA Proof screenshots |
 
 ## Common commands
 
@@ -17,6 +17,8 @@ Small helpers that are **not** part of the `raft` CLI.
 ./scripts/setup/setup.sh                 # full: prerequisites + capa install
 ./scripts/setup/prerequisites.sh         # tooling only
 sudo python3 scripts/hosts/hosts.py hold
+scripts/serve_demo/demo.sh up --root .
+scripts/serve_demo/proof.sh /tmp/raft-pr-proof --shots status
 python3 scripts/serve_demo/seed_home.py /tmp/raft-demo/home
 bash scripts/release/build_release_wheel.sh v0.0.0 dist   # CI / local wheel check
 ```
