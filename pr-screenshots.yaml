@@ -1,0 +1,109 @@
+name: raft
+
+urls:
+  web_env: RAFT_DEMO_URL
+  api_env: RAFT_DEMO_URL
+  web_default: http://127.0.0.1:8821
+  api_default: http://127.0.0.1:8821
+  web_health: /
+  api_health: /api/status
+
+auth:
+  mode: none
+
+theme:
+  storage_key: raft-serve-theme
+  default: [light, dark]
+  allowed: [light, dark]
+  dataset: true
+  color_scheme: true
+
+capture:
+  viewport: [1440, 900]
+  layouts:
+    desktop: [1440, 900]
+    tablet: [820, 1180]
+    mobile: [390, 844]
+  proof_layouts: [desktop, mobile]
+  hash_capture: viewport
+  ready_attempts: 40
+  ready_js: >-
+    (() => { if (document.readyState === 'loading' || !document.body) return false; const visible = (sel) => [...document.querySelectorAll(sel)].some((el) => el.getClientRects().length > 0); if (visible('.skeleton-root') || visible('.chart-loading')) return false; if (document.body.innerText.trim().length === 0) return false; const plots = [...document.querySelectorAll('.recharts-wrapper')].filter((el) => el.getClientRects().length > 0); if (plots.length && !plots.every((el) => el.querySelector('svg path, svg line, svg circle'))) return false; return true; })()
+  state_env: RAFT_DEMO_STATE
+  value_envs:
+    service: RAFT_DEMO_SERVICE
+
+stack:
+  demo_root: /tmp/raft-demo
+  ports:
+    web: 8821
+  ready_timeout: 90
+  refuse_home: .raft
+  mkdir: [home]
+  prepare:
+    - cwd: .
+      unless: .venv/bin/python
+      command: [uv, sync, --frozen]
+    - node_modules: src/spa
+      bin: vite
+      env: RAFT_NODE_MODULES
+    - cwd: src/spa
+      command: [npm, run, build]
+  services:
+    - name: serve
+      cwd: .
+      command: ["{code_root}/.venv/bin/python", scripts/serve_demo/serve.py, --port, "{web_port}"]
+      health: "{web_url}/api/status"
+      env:
+        RAFT_DATA_HOME: "{home}"
+  seed:
+    when: before_start
+    command: [python3, scripts/serve_demo/seed_home.py, "{home}"]
+  state:
+    static:
+      url: "{web_url}"
+      home: "{home}"
+    lookup:
+      service:
+        url: "{web_url}/api/status"
+        list: apps
+        name_suffix: demo-api
+        name_field: name
+        field: service
+  exports:
+    RAFT_DEMO_URL: "{web_url}"
+    RAFT_DEMO_PORT: "{web_port}"
+    RAFT_DATA_HOME: "{home}"
+    RAFT_DEMO_STATE: "{state}"
+
+shots:
+  status:
+    path: /
+  dashboard:
+    alias: status
+  add-service:
+    path: /add-service
+  deploy:
+    path: /deploy
+  events:
+    path: /events
+  inbox:
+    path: /inbox
+  settings:
+    path: /settings
+  settings-storage:
+    path: /settings#settings-storage
+    capture: viewport
+  settings-updates:
+    path: /settings#settings-updates
+  notifications:
+    path: /settings/notifications
+  alerts:
+    path: /settings/alerts
+  firewall:
+    path: /settings/edge-access
+  rbac:
+    path: /settings/rbac
+  service:
+    path: /service/{service}
+    note: needs demo service id
