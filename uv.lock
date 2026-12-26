@@ -4,7 +4,7 @@ requires-python = ">=3.11"
 
 [[package]]
 name = "acme"
-version = "5.11.0"
+version = "5.12.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
@@ -13,9 +13,9 @@ dependencies = [
     { name = "pyrfc3339" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d1/8b/c634400276e543e3dbbde74c76d200edf01de24ae8a16dac8fc10c64f8db/acme-5.11.0.tar.gz", hash = "sha256:8921572593e197b769263a6fc665693eb0f3287c56ce480bb74b2f7130d05c44", size = 91630, upload-time = "2026-12-09T00:28:53.097Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f6/53/a857ec55ef21e9ea929ce34190995d9ef81af06bfd440dc24dd059249bcc/acme-5.12.1.tar.gz", hash = "sha256:d237d423c546f3de27c39e6d7aa941fd26c3ad58f5cd4d93c03c0d9bff05a924", size = 91547, upload-time = "2026-12-17T20:23:58.571Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/de/f010757385e3bad936f4c6d0216d5ef22374a19eac832b0ca00026ce45d1/acme-5.11.0-py3-none-any.whl", hash = "sha256:38f50f8fc31ab8648ec6f9c012a030703a21c56f878f391faa8670d4e6769720", size = 95456, upload-time = "2026-12-09T00:28:37.266Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/c5/50540c40fcd07f2cc7d4275d873f453d1f1727c20ca58f7b22c8439852ee/acme-5.12.1-py3-none-any.whl", hash = "sha256:e1076bda0abdc25631d900306f72f128bd020875b90b2e9b8cacabc0d149e1f0", size = 95343, upload-time = "2026-12-17T20:23:41.369Z" },
 ]
 
 [[package]]
@@ -767,7 +767,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.168.0"
+version = "0.168.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -778,9 +778,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/55/bd/f8baf322449c82a5482d7a14255fead0ce1f8466e7c609f905270c8a3f2c/fastapi-0.168.0.tar.gz", hash = "sha256:7f7f382445916c61eea70106ba4929099f661c17caf63f4e1d05e8013ec4e78d", size = 565019, upload-time = "2026-12-11T22:46:17.484Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/10/90/26e35edac22d795c259f9c54dc97c28a08b53ec03c35225bfc5426974341/fastapi-0.168.3.tar.gz", hash = "sha256:cf94ae7ed632d1aefcd67c57367eef87550e553be913298775648f731fcc6c02", size = 569014, upload-time = "2026-12-17T21:44:07.009Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/0a/9fed16b3e438813648fab616ec85298f2b2293c6dc2fd489a3d31c7186b4/fastapi-0.168.0-py3-none-any.whl", hash = "sha256:9f16e57ab409c564c4e344bc40630150a37777f68166e83cac170ec23617bc98", size = 162023, upload-time = "2026-12-11T22:46:15.92Z" },
+    { url = "https://files.pythonhosted.org/packages/5e/96/f77bb3a0a3fdaa6877bbe4cebf2b9792e495a267c3ded1483fe73f296b58/fastapi-0.168.3-py3-none-any.whl", hash = "sha256:8e53f25ff06f116f30b2478938bce798b8456b2c0ae0d3ef91939ae423226fcb", size = 165471, upload-time = "2026-12-17T21:44:05.508Z" },
 ]
 
 [[package]]
@@ -1009,14 +1009,14 @@ wheels = [
 
 [[package]]
 name = "josepy"
-version = "2.2.0"
+version = "2.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cryptography" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/7f/ad/6f520aee9cc9618d33430380741e9ef859b2c560b1e7915e755c084f6bc0/josepy-2.2.0.tar.gz", hash = "sha256:74c033151337c854f83efe5305a291686cef723b4b970c43cfe7270cf4a677a9", size = 56500, upload-time = "2025-10-14T14:54:42.108Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/62/f0/a6f48bf3f0c3328464f23f711968c4fad685d4fa2b886610f073d5be8e73/josepy-2.4.0.tar.gz", hash = "sha256:8fdd9b9303102adfdf08335f2ef0eab830de6adaa3a9a8ef2e06461bf56ae93b", size = 59114, upload-time = "2026-12-15T18:45:10.165Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f8/b2/b5caed897fbb1cc286c62c01feca977e08d99a17230ff3055b9a98eccf1d/josepy-2.2.0-py3-none-any.whl", hash = "sha256:63e9dd116d4078778c25ca88f880cc5d95f1cab0099bebe3a34c2e299f65d10b", size = 29211, upload-time = "2025-10-14T14:54:41.144Z" },
+    { url = "https://files.pythonhosted.org/packages/37/bf/34a0cb59a2df3a29dcdc4789192db8d2df6d9671786e14a778e4ab5aff39/josepy-2.4.0-py3-none-any.whl", hash = "sha256:25cb886fbc441bee9c69fe24375ad08a7d078095c6268736d14e03062bf1e66c", size = 30185, upload-time = "2026-12-15T18:45:09.114Z" },
 ]
 
 [[package]]
@@ -1851,10 +1851,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "acme", specifier = ">=5.11.0" },
+    { name = "acme", specifier = ">=5.12.1" },
     { name = "alembic", specifier = ">=1.20.1" },
     { name = "black", marker = "extra == 'dev'", specifier = ">=26.12.0" },
-    { name = "fastapi", specifier = ">=0.168.0" },
+    { name = "fastapi", specifier = ">=0.168.3" },
     { name = "fire", specifier = ">=0.7.1" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.29.0" },
     { name = "isort", marker = "extra == 'dev'", specifier = ">=9.0.2" },
@@ -1864,7 +1864,7 @@ requires-dist = [
     { name = "pywebpush", specifier = ">=2.5.0" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "sqlalchemy", specifier = ">=2.1.10" },
-    { name = "uvicorn", specifier = ">=0.56.0" },
+    { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 provides-extras = ["dev"]
 
@@ -2076,15 +2076,15 @@ wheels = [
 
 [[package]]
 name = "uvicorn"
-version = "0.56.0"
+version = "0.58.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "h11" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b5/ed/e5edf642fd8ce51f4695d71ce6ac8a3396bf04ddc0c58fa1e88979096117/uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440", size = 116944, upload-time = "2026-12-07T13:56:52.882Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2c/8f/89bff6f7703a2663a234374ee3ae9ec6b99815cb4cfbec2b9f78f781b749/uvicorn-0.58.0.tar.gz", hash = "sha256:fa388b2da85283ab6fe2d656cff2c5e067c510b10db907ef71b5903deca4c62f", size = 119380, upload-time = "2026-12-16T10:15:27.532Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl", hash = "sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d", size = 88595, upload-time = "2026-12-07T13:56:51.747Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/91/6f86d2781c752382f77f9b7f1dbbbaafd5172e9cc7b36a9804f99a0d9007/uvicorn-0.58.0-py3-none-any.whl", hash = "sha256:438461e63406d4d7688c70cfe5b83ac9bbb3dae0554e653fe4d154c64665603e", size = 89603, upload-time = "2026-12-16T10:15:26.102Z" },
 ]
 
 [[package]]
