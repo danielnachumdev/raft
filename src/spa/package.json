@@ -13,7 +13,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.3.8",
     "react": "^19.2.8",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
